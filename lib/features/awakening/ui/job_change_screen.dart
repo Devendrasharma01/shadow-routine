@@ -224,7 +224,7 @@ class _JobChangeScreenState extends State<JobChangeScreen> {
           borderRadius: BorderRadius.circular(4),
           boxShadow: [
             BoxShadow(
-              color: job.color.withOpacity(0.5),
+              color: job.color.withValues(alpha: 0.5),
               blurRadius: 20,
               spreadRadius: 2,
             ),
@@ -263,10 +263,13 @@ class _JobCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: const Color(0xFF0A0E0E),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: job.color.withOpacity(0.6), width: 2),
+            border: Border.all(
+              color: job.color.withValues(alpha: 0.6),
+              width: 2,
+            ),
             boxShadow: [
               BoxShadow(
-                color: job.color.withOpacity(0.2),
+                color: job.color.withValues(alpha: 0.2),
                 blurRadius: 30,
                 spreadRadius: 5,
               ),
@@ -286,7 +289,7 @@ class _JobCard extends StatelessWidget {
                       shape: BoxShape.circle,
                       gradient: RadialGradient(
                         colors: [
-                          job.auraColor.withOpacity(0.3),
+                          job.auraColor.withValues(alpha: 0.3),
                           Colors.transparent,
                         ],
                       ),
@@ -361,9 +364,9 @@ class _JobCard extends StatelessWidget {
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: job.synergyColor.withOpacity(0.1),
+                          color: job.synergyColor.withValues(alpha: 0.1),
                           border: Border.all(
-                            color: job.synergyColor.withOpacity(0.5),
+                            color: job.synergyColor.withValues(alpha: 0.5),
                           ),
                           borderRadius: BorderRadius.circular(4),
                         ),
@@ -486,7 +489,7 @@ class _JobChangeBackground extends StatelessWidget {
         Container(
           decoration: BoxDecoration(
             gradient: RadialGradient(
-              colors: [Colors.transparent, Colors.black.withOpacity(0.8)],
+              colors: [Colors.transparent, Colors.black.withValues(alpha: 0.8)],
               stops: const [0.4, 1.0],
             ),
           ),
@@ -503,7 +506,7 @@ class EnergyFieldPainter extends CustomPainter {
 
     final paintCyan = Paint()
       ..shader = ui.Gradient.radial(center, size.width * 0.8, [
-        const Color(0xFF00D1FF).withOpacity(0.3),
+        const Color(0xFF00D1FF).withValues(alpha: 0.3),
         Colors.transparent,
       ])
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 50);
@@ -513,7 +516,7 @@ class EnergyFieldPainter extends CustomPainter {
       ..shader = ui.Gradient.radial(
         Offset(size.width * 0.7, size.height * 0.3),
         size.width * 0.6,
-        [const Color(0xFFB44BFF).withOpacity(0.2), Colors.transparent],
+        [const Color(0xFFB44BFF).withValues(alpha: 0.2), Colors.transparent],
       )
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 40);
     canvas.drawCircle(

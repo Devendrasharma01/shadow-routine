@@ -285,6 +285,8 @@ class _AppNavigationState extends State<AppNavigation> {
     BuildContext context,
     PlayerDataManager manager,
   ) {
+    final bool isNational = manager.level >= 80;
+
     return Container(
       color: Colors.black.withValues(alpha: 0.9),
       width: double.infinity,
@@ -293,10 +295,10 @@ class _AppNavigationState extends State<AppNavigation> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Text(
-              "SYSTEM EVOLUTION",
+            Text(
+              isNational ? "RULER'S INTERVENTION" : "SYSTEM EVOLUTION",
               style: TextStyle(
-                color: Color(0xFFB44BFF),
+                color: isNational ? Colors.amber : const Color(0xFFB44BFF),
                 letterSpacing: 6,
                 fontWeight: FontWeight.bold,
               ),
@@ -311,10 +313,15 @@ class _AppNavigationState extends State<AppNavigation> {
                   child: Transform.scale(
                     scale: 0.5 + (value * 0.5),
                     child: ShaderMask(
-                      shaderCallback: (bounds) => const LinearGradient(
-                        colors: [Color(0xFF00D1FF), Color(0xFFB44BFF)],
+                      shaderCallback: (bounds) => LinearGradient(
+                        colors: isNational
+                            ? [Colors.amber, Colors.orangeAccent]
+                            : [
+                                const Color(0xFF00D1FF),
+                                const Color(0xFFB44BFF),
+                              ],
                       ).createShader(bounds),
-                      child: const Text(
+                      child: Text(
                         'RANK UP!',
                         style: TextStyle(
                           fontSize: 70,
@@ -322,7 +329,12 @@ class _AppNavigationState extends State<AppNavigation> {
                           fontStyle: FontStyle.italic,
                           color: Colors.white,
                           shadows: [
-                            Shadow(color: Color(0xFFB44BFF), blurRadius: 30),
+                            Shadow(
+                              color: isNational
+                                  ? Colors.amber
+                                  : const Color(0xFFB44BFF),
+                              blurRadius: 30,
+                            ),
                           ],
                         ),
                       ),
@@ -335,11 +347,11 @@ class _AppNavigationState extends State<AppNavigation> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 40),
               child: Text(
-                "You have evolved into a\n${manager.rank}",
+                manager.rankDescription,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 22,
+                  fontSize: 20,
                   fontWeight: FontWeight.w500,
                   letterSpacing: 1.2,
                 ),
@@ -355,18 +367,23 @@ class _AppNavigationState extends State<AppNavigation> {
                 ),
                 decoration: BoxDecoration(
                   color: const Color(0xFF0A0E0E),
-                  border: Border.all(color: const Color(0xFFB44BFF), width: 2),
+                  border: Border.all(
+                    color: isNational ? Colors.amber : const Color(0xFFB44BFF),
+                    width: 2,
+                  ),
                   borderRadius: BorderRadius.circular(12),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFFB44BFF).withValues(alpha: 0.4),
+                      color:
+                          (isNational ? Colors.amber : const Color(0xFFB44BFF))
+                              .withValues(alpha: 0.4),
                       blurRadius: 20,
                     ),
                   ],
                 ),
-                child: const Text(
-                  "ACCEPT EVOLUTION",
-                  style: TextStyle(
+                child: Text(
+                  isNational ? "ASCEND" : "ACCEPT EVOLUTION",
+                  style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w900,
                     letterSpacing: 2,
