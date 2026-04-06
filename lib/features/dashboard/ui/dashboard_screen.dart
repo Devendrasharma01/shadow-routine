@@ -157,9 +157,9 @@ class _ProfileCard extends StatelessWidget {
         return const Color(0xFF9D00FF);
       case 'SHADOW LORD':
       case 'SHADOW MONARCH':
-        return const Color(0xFFBB00FF);
       case 'THE MONARCH OF SHADOWS':
-        return const Color(0xFFFF10F0);
+      case 'TITAN OF TWILIGHT':
+        return const Color(0xFF9D00FF);
       default:
         return const Color(0xFF00FFFF);
     }
@@ -171,7 +171,6 @@ class _ProfileCard extends StatelessWidget {
       builder: (context, playerData, child) {
         final isNationalLevel = playerData.level >= 126;
         final job = playerData.job.toUpperCase();
-        final bool isSpecialJob = job != 'PLAYER' && job != 'NONE';
         final Color jobColor = _getJobColor(job);
 
         // Shared neon glow style
@@ -233,16 +232,15 @@ class _ProfileCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Flexible(
+                          Expanded(
                             child: Row(
                               children: [
                                 Text(
                                   'TITLE: ',
                                   style: neonGlowStyle.copyWith(fontSize: 13),
                                 ),
-                                Flexible(
+                                Expanded(
                                   child: Text(
                                     playerData.title.toUpperCase(),
                                     style: neonGlowStyle.copyWith(fontSize: 13),
@@ -253,26 +251,13 @@ class _ProfileCard extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          if (!isSpecialJob) RankBadge(rank: playerData.rank),
+                          RankBadge(rank: playerData.rank),
                         ],
                       ),
-                      const SizedBox(height: 12),
-                      if (isSpecialJob) ...[
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            RankBadge(rank: playerData.rank),
-                            const SizedBox(height: 10),
-                            _JobBadge(
-                              job: job,
-                              color: jobColor,
-                              isFullWidth: true,
-                            ),
-                          ],
-                        ),
-                      ] else ...[
-                        _JobBadge(job: job, color: jobColor),
-                      ],
+                      const SizedBox(height: 15),
+                      Center(
+                        child: _JobBadge(job: job, color: jobColor),
+                      ),
                     ],
                   ),
                 ),
@@ -288,59 +273,82 @@ class _ProfileCard extends StatelessWidget {
 class _JobBadge extends StatelessWidget {
   final String job;
   final Color color;
-  final bool isFullWidth;
 
-  const _JobBadge({
-    required this.job,
-    required this.color,
-    this.isFullWidth = false,
-  });
+  const _JobBadge({required this.job, required this.color});
 
   @override
   Widget build(BuildContext context) {
-    final bool isSpecialJob = job != 'PLAYER' && job != 'NONE';
-    final double borderOpacity = isSpecialJob ? 0.8 : 0.2;
-    final double textOpacity = isSpecialJob ? 1.0 : 0.4;
-
-    Widget content = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: const Color(0xFF0A1212),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: color.withOpacity(borderOpacity), width: 1.2),
-        boxShadow: isSpecialJob
-            ? [
-                BoxShadow(
-                  color: color.withOpacity(0.3),
-                  blurRadius: 8,
-                  spreadRadius: 1,
-                ),
-              ]
-            : null,
-      ),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: Text(
-          'JOB: ${job.toUpperCase()}',
-          style: TextStyle(
-            color: color.withOpacity(textOpacity),
-            fontWeight: FontWeight.bold,
-            fontSize: 11,
-            letterSpacing: 1.0,
-            shadows: isSpecialJob
-                ? [Shadow(color: color, blurRadius: 10)]
-                : null,
+    return CustomPaint(
+      painter: _JobBadgePainter(color: color),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            'JOB: ${job.toUpperCase()}',
+            style: TextStyle(
+              color: color,
+              fontWeight: FontWeight.w900,
+              fontSize: 12,
+              letterSpacing: 2.0,
+              shadows: [Shadow(color: color.withOpacity(0.8), blurRadius: 10)],
+            ),
           ),
         ),
       ),
     );
-
-    if (isFullWidth) {
-      return SizedBox(width: double.infinity, child: content);
-    }
-    return content;
   }
+}
+
+class _JobBadgePainter extends CustomPainter {
+  final Color color;
+  _JobBadgePainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color.withOpacity(0.5)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+
+    final glowPaint = Paint()
+      ..color = color.withOpacity(0.2)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
+
+    final path = Path();
+
+    // Create a high-tech frame with gaps for text
+    // Left bracket
+    path.moveTo(10, 0);
+    path.lineTo(0, 0);
+    path.lineTo(0, size.height);
+    path.lineTo(10, size.height);
+
+    // Right bracket
+    path.moveTo(size.width - 10, 0);
+    path.lineTo(size.width, 0);
+    path.lineTo(size.width, size.height);
+    path.lineTo(size.width - 10, size.height);
+
+    canvas.drawPath(path, glowPaint);
+    canvas.drawPath(path, paint);
+
+    // Small decorative accents
+    final accentPaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+
+    canvas.drawRect(Rect.fromLTWH(0, size.height / 2 - 5, 2, 10), accentPaint);
+    canvas.drawRect(
+      Rect.fromLTWH(size.width - 2, size.height / 2 - 5, 2, 10),
+      accentPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _Avatar extends StatelessWidget {
