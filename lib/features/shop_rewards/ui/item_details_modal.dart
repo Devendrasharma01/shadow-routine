@@ -9,6 +9,7 @@ class ItemDetailsModal extends StatelessWidget {
   final VoidCallback? onAction;
   final VoidCallback onClose;
   final bool isShopContext;
+  final bool isEquipped;
 
   const ItemDetailsModal({
     super.key,
@@ -16,6 +17,7 @@ class ItemDetailsModal extends StatelessWidget {
     this.onAction,
     required this.onClose,
     this.isShopContext = true,
+    this.isEquipped = false,
   });
 
   @override
@@ -73,22 +75,25 @@ class ItemDetailsModal extends StatelessWidget {
                             ),
                           ),
 
-                          Text(
-                            "${item.name.toUpperCase()} - ITEM DETAILS",
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: AppColors.cyan,
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 1.5,
-                              shadows: [
-                                Shadow(color: AppColors.cyan, blurRadius: 10),
-                              ],
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              "${item.name.toUpperCase()} - ITEM DETAILS",
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: AppColors.cyan,
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 1.5,
+                                shadows: [
+                                  Shadow(color: AppColors.cyan, blurRadius: 10),
+                                ],
+                              ),
                             ),
                           ),
                           const SizedBox(height: 4),
                           const Text(
-                            "OFFERED BY: GEE JIN-WOO'S WEAPON SHOP",
+                            "OFFERED BY: SYSTEM SHOP",
                             style: TextStyle(
                               color: Colors.white38,
                               fontSize: 8,
@@ -98,7 +103,7 @@ class ItemDetailsModal extends StatelessWidget {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            "ITEM CLASS: ${item.id == 'rasakas_fang' ? 'C-RANK' : (item.id == 'kim_sangshik_dagger' ? 'E-RANK' : 'RANK N/A')} | TYPE: ${item.category.name.toUpperCase()}",
+                            "ITEM CLASS: ${item.rarity.name.toUpperCase()} | TYPE: ${item.category.name.toUpperCase()}",
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                               color: AppColors.textMuted,
@@ -107,18 +112,6 @@ class ItemDetailsModal extends StatelessWidget {
                               letterSpacing: 1,
                             ),
                           ),
-                          if (isShopContext)
-                            const Padding(
-                              padding: EdgeInsets.only(top: 4),
-                              child: Text(
-                                "MERCHANT AVAILABILITY: 1 in stock",
-                                style: TextStyle(
-                                  color: AppColors.cyan,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
 
                           const SizedBox(height: 24),
 
@@ -164,9 +157,7 @@ class ItemDetailsModal extends StatelessWidget {
                           Align(
                             alignment: Alignment.centerLeft,
                             child: Text(
-                              item.id == 'rasakas_fang'
-                                  ? "A rare dagger crafted from the razor-sharp fangs of the C-rank swamp boss, Kasaka. Infused with a potent neurotoxin, it has a chance to inflict critical status effects on every successful strike."
-                                  : item.description,
+                              item.description,
                               style: const TextStyle(
                                 color: AppColors.textMain,
                                 fontSize: 13,
@@ -177,30 +168,31 @@ class ItemDetailsModal extends StatelessWidget {
 
                           const SizedBox(height: 20),
 
-                          const Align(
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              "STATS INCREASE & BUFFS",
-                              style: TextStyle(
-                                color: AppColors.cyan,
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 1.5,
+                          if (item.stats.isNotEmpty) ...[
+                            const Align(
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                "STATS INCREASE & BUFFS",
+                                style: TextStyle(
+                                  color: AppColors.cyan,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 1.5,
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 10),
-                          // Display actual stats from item
-                          ...item.stats.entries.map(
-                            (e) => Padding(
-                              padding: const EdgeInsets.only(bottom: 8.0),
-                              child: _buildStatProgressionRow(
-                                e.key,
-                                "Base",
-                                "+${e.value}",
+                            const SizedBox(height: 10),
+                            ...item.stats.entries.map(
+                              (e) => Padding(
+                                padding: const EdgeInsets.only(bottom: 8.0),
+                                child: _buildStatProgressionRow(
+                                  e.key,
+                                  "BASE",
+                                  "+${e.value}",
+                                ),
                               ),
                             ),
-                          ),
+                          ],
 
                           if (isShopContext) ...[
                             const SizedBox(height: 24),
@@ -262,10 +254,14 @@ class ItemDetailsModal extends StatelessWidget {
                                   child: _buildActionButton(
                                     isShopContext
                                         ? "PURCHASE ITEM"
-                                        : "EQUIP ITEM",
+                                        : (isEquipped
+                                              ? "REMOVE"
+                                              : "EQUIP ITEM"),
                                     isShopContext
                                         ? AppColors.gold
-                                        : AppColors.cyan,
+                                        : (isEquipped
+                                              ? AppColors.red
+                                              : AppColors.cyan),
                                     onAction!,
                                   ),
                                 ),
@@ -434,4 +430,41 @@ class CornerPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+void showItemDetails(
+  BuildContext context,
+  ShopItem item, {
+  bool isFromShop = true,
+  bool isEquipped = false,
+  VoidCallback? onAction,
+}) {
+  showGeneralDialog(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: 'Item Details',
+    barrierColor: Colors.black.withValues(alpha: 0.75),
+    transitionDuration: const Duration(milliseconds: 300),
+    pageBuilder: (context, anim1, anim2) {
+      return ItemDetailsModal(
+        item: item,
+        isShopContext: isFromShop,
+        isEquipped: isEquipped,
+        onAction: onAction,
+        onClose: () => Navigator.pop(context),
+      );
+    },
+    transitionBuilder: (context, anim1, anim2, child) {
+      return FadeTransition(
+        opacity: anim1,
+        child: ScaleTransition(
+          scale: Tween<double>(
+            begin: 0.9,
+            end: 1.0,
+          ).animate(CurvedAnimation(parent: anim1, curve: Curves.easeOutBack)),
+          child: child,
+        ),
+      );
+    },
+  );
 }
