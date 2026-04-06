@@ -154,12 +154,11 @@ class _ProfileCard extends StatelessWidget {
   Color _getJobColor(String job) {
     switch (job.toUpperCase()) {
       case 'NECROMANCER':
-        return const Color(0xFF9D00FF);
       case 'SHADOW LORD':
       case 'SHADOW MONARCH':
-        return const Color(0xFFBB00FF);
       case 'THE MONARCH OF SHADOWS':
-        return const Color(0xFFFF10F0);
+      case 'TITAN OF TWILIGHT':
+        return const Color(0xFF9D00FF);
       default:
         return const Color(0xFF00FFFF);
     }
@@ -170,8 +169,8 @@ class _ProfileCard extends StatelessWidget {
     return Consumer<PlayerDataManager>(
       builder: (context, playerData, child) {
         final isNationalLevel = playerData.level >= 126;
+        final isHighRank = playerData.level >= 81; // SS-Rank or higher
         final job = playerData.job.toUpperCase();
-        final bool isSpecialJob = job != 'PLAYER' && job != 'NONE';
         final Color jobColor = _getJobColor(job);
 
         // Shared neon glow style
@@ -188,7 +187,7 @@ class _ProfileCard extends StatelessWidget {
                   (isNationalLevel
                           ? const Color(0xFFFFD700)
                           : const Color(0xFF00D1FF))
-                      .withOpacity(0.8),
+                      .withValues(alpha: 0.8),
               blurRadius: 12,
             ),
           ],
@@ -203,13 +202,13 @@ class _ProfileCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
                 color: (isNationalLevel ? const Color(0xFFFFD700) : jobColor)
-                    .withOpacity(0.3),
+                    .withValues(alpha: 0.3),
                 width: 1.5,
               ),
               boxShadow: [
                 BoxShadow(
                   color: (isNationalLevel ? const Color(0xFFFFD700) : jobColor)
-                      .withOpacity(0.1),
+                      .withValues(alpha: 0.1),
                   blurRadius: 20,
                   spreadRadius: 2,
                 ),
@@ -223,6 +222,7 @@ class _ProfileCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // --- Player Name ---
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
@@ -231,48 +231,62 @@ class _ProfileCard extends StatelessWidget {
                           style: neonGlowStyle,
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Flexible(
-                            child: Row(
-                              children: [
-                                Text(
-                                  'TITLE: ',
-                                  style: neonGlowStyle.copyWith(fontSize: 13),
-                                ),
-                                Flexible(
-                                  child: Text(
-                                    playerData.title.toUpperCase(),
-                                    style: neonGlowStyle.copyWith(fontSize: 13),
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
-                            ),
+                      const SizedBox(height: 4),
+
+                      // --- Adaptive Title & Rank Logic ---
+                      if (isHighRank) ...[
+                        // Title on its own line
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Row(
+                            children: [
+                              Text(
+                                'TITLE: ',
+                                style: neonGlowStyle.copyWith(fontSize: 13),
+                              ),
+                              Text(
+                                playerData.title.toUpperCase(),
+                                style: neonGlowStyle.copyWith(fontSize: 13),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 8),
-                          if (!isSpecialJob) RankBadge(rank: playerData.rank),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      if (isSpecialJob) ...[
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        ),
+                        const SizedBox(height: 6),
+                        // Rank on its own line
+                        RankBadge(rank: playerData.rank),
+                      ] else ...[
+                        // Normal side-by-side layout
+                        Row(
                           children: [
-                            RankBadge(rank: playerData.rank),
-                            const SizedBox(height: 10),
-                            _JobBadge(
-                              job: job,
-                              color: jobColor,
-                              isFullWidth: true,
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  Text(
+                                    'TITLE: ',
+                                    style: neonGlowStyle.copyWith(fontSize: 13),
+                                  ),
+                                  Expanded(
+                                    child: Text(
+                                      playerData.title.toUpperCase(),
+                                      style: neonGlowStyle.copyWith(
+                                        fontSize: 13,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
+                            const SizedBox(width: 8),
+                            RankBadge(rank: playerData.rank),
                           ],
                         ),
-                      ] else ...[
-                        _JobBadge(job: job, color: jobColor),
                       ],
+                      const SizedBox(height: 15),
+
+                      // --- Dynamic Job Badge (Professional Border-Break Style) ---
+                      _JobBadge(job: job, color: jobColor),
                     ],
                   ),
                 ),
@@ -288,59 +302,94 @@ class _ProfileCard extends StatelessWidget {
 class _JobBadge extends StatelessWidget {
   final String job;
   final Color color;
-  final bool isFullWidth;
 
-  const _JobBadge({
-    required this.job,
-    required this.color,
-    this.isFullWidth = false,
-  });
+  const _JobBadge({required this.job, required this.color});
 
   @override
   Widget build(BuildContext context) {
-    final bool isSpecialJob = job != 'PLAYER' && job != 'NONE';
-    final double borderOpacity = isSpecialJob ? 0.8 : 0.2;
-    final double textOpacity = isSpecialJob ? 1.0 : 0.4;
-
-    Widget content = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: const Color(0xFF0A1212),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: color.withOpacity(borderOpacity), width: 1.2),
-        boxShadow: isSpecialJob
-            ? [
-                BoxShadow(
-                  color: color.withOpacity(0.3),
-                  blurRadius: 8,
-                  spreadRadius: 1,
-                ),
-              ]
-            : null,
-      ),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: Text(
-          'JOB: ${job.toUpperCase()}',
-          style: TextStyle(
-            color: color.withOpacity(textOpacity),
-            fontWeight: FontWeight.bold,
-            fontSize: 11,
-            letterSpacing: 1.0,
-            shadows: isSpecialJob
-                ? [Shadow(color: color, blurRadius: 10)]
-                : null,
+    return CustomPaint(
+      painter: _JobBadgePainter(color: color),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            'JOB: ${job.toUpperCase()}',
+            style: TextStyle(
+              color: color,
+              fontWeight: FontWeight.w900,
+              fontSize: 12,
+              letterSpacing: 2.0,
+              shadows: [
+                Shadow(color: color.withValues(alpha: 0.8), blurRadius: 10),
+              ],
+            ),
           ),
         ),
       ),
     );
-
-    if (isFullWidth) {
-      return SizedBox(width: double.infinity, child: content);
-    }
-    return content;
   }
+}
+
+class _JobBadgePainter extends CustomPainter {
+  final Color color;
+  _JobBadgePainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color.withValues(alpha: 0.5)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+
+    final glowPaint = Paint()
+      ..color = color.withValues(alpha: 0.2)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
+
+    final path = Path();
+
+    // Left side bracket/break
+    path.moveTo(20, 0);
+    path.lineTo(0, 0);
+    path.lineTo(0, size.height);
+    path.lineTo(20, size.height);
+
+    // Right side bracket/break
+    path.moveTo(size.width - 20, 0);
+    path.lineTo(size.width, 0);
+    path.lineTo(size.width, size.height);
+    path.lineTo(size.width - 20, size.height);
+
+    canvas.drawPath(path, glowPaint);
+    canvas.drawPath(path, paint);
+
+    // Decorative high-tech accents on the corners
+    final accentPaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+
+    // Top-left accent
+    canvas.drawLine(const Offset(0, 0), const Offset(0, 10), accentPaint);
+    canvas.drawLine(const Offset(0, 0), const Offset(10, 0), accentPaint);
+
+    // Bottom-right accent
+    canvas.drawLine(
+      Offset(size.width, size.height),
+      Offset(size.width, size.height - 10),
+      accentPaint,
+    );
+    canvas.drawLine(
+      Offset(size.width, size.height),
+      Offset(size.width - 10, size.height),
+      accentPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _Avatar extends StatelessWidget {
@@ -486,7 +535,7 @@ class _StatBar extends StatelessWidget {
           height: 8,
           width: double.infinity,
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.05),
+            color: Colors.white.withValues(alpha: 0.05),
             borderRadius: BorderRadius.circular(4),
           ),
           child: FractionallySizedBox(
@@ -497,7 +546,10 @@ class _StatBar extends StatelessWidget {
                 color: color,
                 borderRadius: BorderRadius.circular(4),
                 boxShadow: [
-                  BoxShadow(color: color.withOpacity(0.4), blurRadius: 10),
+                  BoxShadow(
+                    color: color.withValues(alpha: 0.4),
+                    blurRadius: 10,
+                  ),
                 ],
               ),
             ),
@@ -550,7 +602,7 @@ class _XPBar extends StatelessWidget {
             tween: Tween<double>(begin: 0, end: progress),
             builder: (context, value, child) => LinearProgressIndicator(
               value: value,
-              backgroundColor: Colors.white.withOpacity(0.05),
+              backgroundColor: Colors.white.withValues(alpha: 0.05),
               valueColor: const AlwaysStoppedAnimation<Color>(
                 Color(0xFFB44BFF),
               ),
@@ -576,9 +628,9 @@ class _StatPointsCard extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 25),
               decoration: BoxDecoration(
-                color: const Color(0xFF121818).withOpacity(0.4),
+                color: const Color(0xFF121818).withValues(alpha: 0.4),
                 border: Border.all(
-                  color: const Color(0xFF00D1FF).withOpacity(0.3),
+                  color: const Color(0xFF00D1FF).withValues(alpha: 0.3),
                 ),
                 borderRadius: BorderRadius.circular(8),
               ),
@@ -601,7 +653,7 @@ class _StatPointsCard extends StatelessWidget {
                       color: const Color(0xFF00D1FF),
                       shadows: [
                         Shadow(
-                          color: const Color(0xFF00D1FF).withOpacity(0.8),
+                          color: const Color(0xFF00D1FF).withValues(alpha: 0.8),
                           blurRadius: 15,
                         ),
                       ],
@@ -623,7 +675,7 @@ class _StatPointsCard extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFF4B6B).withOpacity(0.1),
+                          color: const Color(0xFFFF4B6B).withValues(alpha: 0.1),
                           border: Border.all(color: const Color(0xFFFF4B6B)),
                           borderRadius: BorderRadius.circular(8),
                         ),
@@ -647,7 +699,7 @@ class _StatPointsCard extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF00D1FF).withOpacity(0.1),
+                          color: const Color(0xFF00D1FF).withValues(alpha: 0.1),
                           border: Border.all(color: const Color(0xFF00D1FF)),
                           borderRadius: BorderRadius.circular(8),
                         ),
@@ -744,7 +796,7 @@ class _AttributeCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: const Color(0xFF121818),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.white.withOpacity(0.05)),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -752,7 +804,7 @@ class _AttributeCard extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                color: Colors.grey.withOpacity(0.7),
+                color: Colors.grey.withValues(alpha: 0.7),
                 fontWeight: FontWeight.bold,
                 fontSize: 14,
                 letterSpacing: 1.2,
@@ -852,8 +904,8 @@ class _CriticalVignette extends StatelessWidget {
           gradient: RadialGradient(
             colors: [
               Colors.transparent,
-              const Color(0xFFFF0000).withOpacity(0.1),
-              const Color(0xFFFF0000).withOpacity(0.4),
+              const Color(0xFFFF0000).withValues(alpha: 0.1),
+              const Color(0xFFFF0000).withValues(alpha: 0.4),
             ],
             stops: const [0.6, 0.8, 1.0],
           ),
@@ -871,7 +923,7 @@ class _DeathOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: Colors.black.withOpacity(0.95),
+      color: Colors.black.withValues(alpha: 0.95),
       width: double.infinity,
       height: double.infinity,
       child: Center(
@@ -921,7 +973,7 @@ class _DeathOverlay extends StatelessWidget {
                   borderRadius: BorderRadius.circular(4),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFFFF0000).withOpacity(0.3),
+                      color: const Color(0xFFFF0000).withValues(alpha: 0.3),
                       blurRadius: 10,
                     ),
                   ],
@@ -951,7 +1003,7 @@ class _LevelUpOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: Colors.black.withOpacity(0.85),
+      color: Colors.black.withValues(alpha: 0.85),
       width: double.infinity,
       height: double.infinity,
       child: Column(
@@ -999,7 +1051,7 @@ class _LevelUpOverlay extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF00D1FF).withOpacity(0.3),
+                    color: const Color(0xFF00D1FF).withValues(alpha: 0.3),
                     blurRadius: 10,
                   ),
                 ],

@@ -190,7 +190,17 @@ class ItemDetailsModal extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 10),
-                          _buildStatProgressionRow("STR", "+10", "+100"),
+                          // Display actual stats from item
+                          ...item.stats.entries.map(
+                            (e) => Padding(
+                              padding: const EdgeInsets.only(bottom: 8.0),
+                              child: _buildStatProgressionRow(
+                                e.key,
+                                "Base",
+                                "+${e.value}",
+                              ),
+                            ),
+                          ),
 
                           if (isShopContext) ...[
                             const SizedBox(height: 24),

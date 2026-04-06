@@ -1,7 +1,9 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/providers/player_data_manager.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/mana_crystal_icon.dart';
 import '../data/shop_item.dart';
 
 class CollectionScreen extends StatefulWidget {
@@ -12,12 +14,14 @@ class CollectionScreen extends StatefulWidget {
 }
 
 class _CollectionScreenState extends State<CollectionScreen> {
-  String? _expandedItemId;
+  ItemCategory _selectedCategory = ItemCategory.weapon;
 
   @override
   Widget build(BuildContext context) {
     final playerData = context.watch<PlayerDataManager>();
-    final ownedItems = playerData.purchasedItems;
+    final ownedItems = playerData.purchasedItems
+        .where((item) => item.category == _selectedCategory)
+        .toList();
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -25,7 +29,10 @@ class _CollectionScreenState extends State<CollectionScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildHeader(),
+            _buildHeader(playerData.manaCrystals),
+            const SizedBox(height: 20),
+            _buildCategoryTabs(),
+            const SizedBox(height: 10),
             Expanded(
               child: ownedItems.isEmpty
                   ? _buildEmptyState()
@@ -37,33 +44,117 @@ class _CollectionScreenState extends State<CollectionScreen> {
     );
   }
 
-  Widget _buildHeader() {
-    return const Padding(
-      padding: EdgeInsets.fromLTRB(24, 20, 24, 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildHeader(int manaCrystals) {
+    const neonBlue = Color(0xFF00E5FF);
+    final mcString = manaCrystals.toString().replaceAllMapped(
+      RegExp(r"(\d{1,3})(?=(\d{3})+(?!\d))"),
+      (Match m) => "${m[1]},",
+    );
+
+    final double mcFontSize = manaCrystals.toString().length > 7 ? 13 : 16;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            'MY INVENTORY',
-            style: TextStyle(
-              color: AppColors.cyan,
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 2,
-              shadows: [Shadow(color: AppColors.cyan, blurRadius: 10)],
+          Expanded(
+            flex: 3,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: const Text(
+                  'MY INVENTORY',
+                  style: TextStyle(
+                    color: AppColors.cyan,
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 2,
+                    shadows: [Shadow(color: AppColors.cyan, blurRadius: 10)],
+                  ),
+                ),
+              ),
             ),
           ),
-          SizedBox(height: 4),
-          Text(
-            'MANAGE YOUR GEAR AND SKILLS',
-            style: TextStyle(
-              color: Colors.white38,
-              fontSize: 10,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 1.5,
+          const SizedBox(width: 16),
+          Flexible(
+            flex: 2,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.black.withAlpha(127),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: neonBlue.withAlpha(127)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const ManaCrystalIcon(size: 22),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        '$mcString MC',
+                        style: TextStyle(
+                          color: neonBlue,
+                          fontWeight: FontWeight.bold,
+                          fontSize: mcFontSize,
+                          shadows: const [
+                            Shadow(color: neonBlue, blurRadius: 5),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildCategoryTabs() {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        children: ItemCategory.values.map((category) {
+          final isSelected = _selectedCategory == category;
+          return Padding(
+            padding: const EdgeInsets.only(right: 10),
+            child: GestureDetector(
+              onTap: () => setState(() => _selectedCategory = category),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? AppColors.cyan.withAlpha(51)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(5),
+                  border: Border.all(
+                    color: isSelected ? AppColors.cyan : Colors.white24,
+                    width: 1.5,
+                  ),
+                ),
+                child: Text(
+                  category.name.toUpperCase(),
+                  style: TextStyle(
+                    color: isSelected ? AppColors.cyan : Colors.white70,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+              ),
+            ),
+          );
+        }).toList(),
       ),
     );
   }
@@ -81,10 +172,10 @@ class _CollectionScreenState extends State<CollectionScreen> {
               color: AppColors.cyan.withValues(alpha: 0.2),
             ),
             const SizedBox(height: 20),
-            const Text(
-              '[ SYSTEM: NO ITEMS IN INVENTORY. VISIT THE SHOP TO ACQUIRE GEAR. ]',
+            Text(
+              '[ SYSTEM: NO ${_selectedCategory.name.toUpperCase()} ITEMS IN INVENTORY. ]',
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 color: AppColors.cyan,
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
@@ -101,264 +192,135 @@ class _CollectionScreenState extends State<CollectionScreen> {
     List<ShopItem> items,
     PlayerDataManager playerData,
   ) {
-    return ListView.builder(
-      padding: const EdgeInsets.all(20),
+    return GridView.builder(
+      padding: const EdgeInsets.all(16),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        crossAxisSpacing: 16,
+        mainAxisSpacing: 16,
+        childAspectRatio: 0.75,
+      ),
       itemCount: items.length,
       itemBuilder: (context, index) {
-        return _buildItemCard(items[index], playerData);
+        return _buildInventoryItem(items[index], playerData);
       },
     );
   }
 
-  Widget _buildItemCard(ShopItem item, PlayerDataManager playerData) {
+  Widget _buildInventoryItem(ShopItem item, PlayerDataManager playerData) {
     final isEquipped = playerData.isEquipped(item.id);
-    final isExpanded = _expandedItemId == item.id;
     final canEquip =
         item.category == ItemCategory.weapon ||
         item.category == ItemCategory.armor;
 
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          _expandedItemId = isExpanded ? null : item.id;
-        });
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeInOut,
-        margin: const EdgeInsets.only(bottom: 15),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppColors.cardBg,
-          borderRadius: BorderRadius.circular(15),
-          border: Border.all(
-            color: isEquipped
-                ? AppColors.cyan
-                : item.rarityColor.withValues(alpha: 0.3),
-            width: isEquipped ? 2 : 1,
-          ),
-          boxShadow: [
-            if (isEquipped)
-              BoxShadow(
-                color: AppColors.cyan.withValues(alpha: 0.2),
-                blurRadius: 10,
-                spreadRadius: 2,
-              )
-            else
-              BoxShadow(
-                color: item.rarityColor.withValues(alpha: 0.1),
-                blurRadius: 5,
-              ),
-          ],
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.cardBg,
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(
+          color: isEquipped ? AppColors.cyan : item.rarityColor.withAlpha(76),
+          width: isEquipped ? 2 : 1,
         ),
-        child: Column(
+        boxShadow: [
+          if (isEquipped)
+            BoxShadow(
+              color: AppColors.cyan.withAlpha(51),
+              blurRadius: 10,
+              spreadRadius: 2,
+            ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(15),
+        child: Stack(
           children: [
-            Row(
-              children: [
-                Icon(
-                  _getCategoryIcon(item.category),
-                  color: item.rarityColor,
-                  size: 32,
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        item.name.toUpperCase(),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                        ),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Center(
+                      child: Icon(
+                        _getCategoryIcon(item.category),
+                        color: item.rarityColor,
+                        size: 48,
                       ),
-                      if (item.stats.isNotEmpty)
-                        Text(
-                          item.stats.entries
-                              .map((e) => '${e.key} +${e.value}')
-                              .join(', '),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    item.name.toUpperCase(),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  if (item.stats.isNotEmpty)
+                    Text(
+                      item.stats.entries
+                          .map((e) => '${e.key} +${e.value}')
+                          .join(', '),
+                      style: const TextStyle(
+                        color: AppColors.cyan,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  const SizedBox(height: 10),
+                  if (canEquip)
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () => playerData.toggleEquip(item.id),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: isEquipped
+                              ? AppColors.cyan.withAlpha(51)
+                              : Colors.transparent,
+                          foregroundColor: isEquipped
+                              ? AppColors.cyan
+                              : Colors.white70,
+                          side: BorderSide(
+                            color: isEquipped ? AppColors.cyan : Colors.white24,
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                          elevation: 0,
+                        ),
+                        child: Text(
+                          isEquipped ? 'UNEQUIP' : 'EQUIP',
                           style: const TextStyle(
-                            color: AppColors.cyan,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
                           ),
                         ),
-                    ],
-                  ),
-                ),
-                if (isEquipped)
-                  const Icon(
-                    Icons.check_circle,
-                    color: AppColors.cyan,
-                    size: 20,
-                  ),
-              ],
-            ),
-            if (isExpanded) ...[
-              const SizedBox(height: 16),
-              const Divider(color: Colors.white10),
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  item.description,
-                  style: const TextStyle(
-                    color: AppColors.cyan,
-                    fontSize: 12,
-                    height: 1.4,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              // Compact Stats Comparison (placeholder for horizontal bar chart)
-              const Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  "STATS INCREASE",
-                  style: TextStyle(
-                    color: AppColors.textDim,
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              _buildCompactStatBar("STR", 0.1, 0.8),
-
-              const SizedBox(height: 16),
-              const Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  "COLLECTION RECORD",
-                  style: TextStyle(
-                    color: AppColors.textDim,
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              _buildRecordRow("ACQUIRED", "2023-10-27"),
-              _buildRecordRow("SOURCE", "E-Rank Dungeon Boss"),
-              _buildRecordRow("STATUS", isEquipped ? "EQUIPPED" : "UNEQUIPPED"),
-
-              const SizedBox(height: 16),
-              if (canEquip)
-                GestureDetector(
-                  onTap: () => playerData.toggleEquip(item.id),
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    decoration: BoxDecoration(
-                      color: isEquipped
-                          ? AppColors.cyan.withValues(alpha: 0.1)
-                          : Colors.transparent,
-                      border: Border.all(
-                        color: isEquipped ? AppColors.cyan : Colors.white24,
-                      ),
-                      borderRadius: BorderRadius.circular(5),
-                    ),
-                    child: Text(
-                      isEquipped ? 'UNEQUIP' : 'EQUIP',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: isEquipped ? AppColors.cyan : Colors.white70,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1.2,
                       ),
                     ),
+                ],
+              ),
+            ),
+            if (isEquipped)
+              Positioned(
+                top: 8,
+                right: 8,
+                child: Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: const BoxDecoration(
+                    color: AppColors.cyan,
+                    shape: BoxShape.circle,
                   ),
-                ),
-              const SizedBox(height: 8),
-              GestureDetector(
-                onTap: () => setState(() => _expandedItemId = null),
-                child: const Text(
-                  "CLOSE VIEW",
-                  style: TextStyle(
-                    color: Colors.white38,
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    decoration: TextDecoration.underline,
-                  ),
+                  child: const Icon(Icons.check, color: Colors.black, size: 12),
                 ),
               ),
-            ],
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildCompactStatBar(
-    String label,
-    double oldProgress,
-    double newProgress,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(color: Colors.white70, fontSize: 10),
-        ),
-        const SizedBox(height: 4),
-        Stack(
-          children: [
-            Container(
-              height: 4,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: Colors.white10,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            FractionallySizedBox(
-              widthFactor: newProgress,
-              child: Container(
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.cyan.withValues(alpha: 0.3),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            FractionallySizedBox(
-              widthFactor: oldProgress,
-              child: Container(
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.cyan,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildRecordRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(color: Colors.white38, fontSize: 10),
-          ),
-          Text(
-            value,
-            style: const TextStyle(
-              color: Colors.white70,
-              fontSize: 10,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ],
       ),
     );
   }
