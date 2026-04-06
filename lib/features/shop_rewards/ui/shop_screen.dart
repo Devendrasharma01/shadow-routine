@@ -39,13 +39,7 @@ class _ShopScreenState extends State<ShopScreen> {
           onAction: isOwned
               ? null
               : () {
-                  if (playerData.canAfford(item.price)) {
-                    playerData.purchaseItem(
-                      item.id,
-                      item.category.name,
-                      item.stats,
-                      item.price,
-                    );
+                  if (playerData.purchaseItem(item)) {
                     Navigator.pop(context);
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(

@@ -187,7 +187,7 @@ class _ProfileCard extends StatelessWidget {
                   (isNationalLevel
                           ? const Color(0xFFFFD700)
                           : const Color(0xFF00D1FF))
-                      .withOpacity(0.8),
+                      .withValues(alpha: 0.8),
               blurRadius: 12,
             ),
           ],
@@ -202,13 +202,13 @@ class _ProfileCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
                 color: (isNationalLevel ? const Color(0xFFFFD700) : jobColor)
-                    .withOpacity(0.3),
+                    .withValues(alpha: 0.3),
                 width: 1.5,
               ),
               boxShadow: [
                 BoxShadow(
                   color: (isNationalLevel ? const Color(0xFFFFD700) : jobColor)
-                      .withOpacity(0.1),
+                      .withValues(alpha: 0.1),
                   blurRadius: 20,
                   spreadRadius: 2,
                 ),
@@ -320,7 +320,9 @@ class _JobBadge extends StatelessWidget {
               fontWeight: FontWeight.w900,
               fontSize: 12,
               letterSpacing: 2.0,
-              shadows: [Shadow(color: color.withOpacity(0.8), blurRadius: 10)],
+              shadows: [
+                Shadow(color: color.withValues(alpha: 0.8), blurRadius: 10),
+              ],
             ),
           ),
         ),
@@ -336,12 +338,12 @@ class _JobBadgePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = color.withOpacity(0.5)
+      ..color = color.withValues(alpha: 0.5)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
 
     final glowPaint = Paint()
-      ..color = color.withOpacity(0.2)
+      ..color = color.withValues(alpha: 0.2)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
@@ -533,7 +535,7 @@ class _StatBar extends StatelessWidget {
           height: 8,
           width: double.infinity,
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.05),
+            color: Colors.white.withValues(alpha: 0.05),
             borderRadius: BorderRadius.circular(4),
           ),
           child: FractionallySizedBox(
@@ -544,7 +546,10 @@ class _StatBar extends StatelessWidget {
                 color: color,
                 borderRadius: BorderRadius.circular(4),
                 boxShadow: [
-                  BoxShadow(color: color.withOpacity(0.4), blurRadius: 10),
+                  BoxShadow(
+                    color: color.withValues(alpha: 0.4),
+                    blurRadius: 10,
+                  ),
                 ],
               ),
             ),
@@ -597,7 +602,7 @@ class _XPBar extends StatelessWidget {
             tween: Tween<double>(begin: 0, end: progress),
             builder: (context, value, child) => LinearProgressIndicator(
               value: value,
-              backgroundColor: Colors.white.withOpacity(0.05),
+              backgroundColor: Colors.white.withValues(alpha: 0.05),
               valueColor: const AlwaysStoppedAnimation<Color>(
                 Color(0xFFB44BFF),
               ),
@@ -623,9 +628,9 @@ class _StatPointsCard extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 25),
               decoration: BoxDecoration(
-                color: const Color(0xFF121818).withOpacity(0.4),
+                color: const Color(0xFF121818).withValues(alpha: 0.4),
                 border: Border.all(
-                  color: const Color(0xFF00D1FF).withOpacity(0.3),
+                  color: const Color(0xFF00D1FF).withValues(alpha: 0.3),
                 ),
                 borderRadius: BorderRadius.circular(8),
               ),
@@ -648,7 +653,7 @@ class _StatPointsCard extends StatelessWidget {
                       color: const Color(0xFF00D1FF),
                       shadows: [
                         Shadow(
-                          color: const Color(0xFF00D1FF).withOpacity(0.8),
+                          color: const Color(0xFF00D1FF).withValues(alpha: 0.8),
                           blurRadius: 15,
                         ),
                       ],
@@ -670,7 +675,7 @@ class _StatPointsCard extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFF4B6B).withOpacity(0.1),
+                          color: const Color(0xFFFF4B6B).withValues(alpha: 0.1),
                           border: Border.all(color: const Color(0xFFFF4B6B)),
                           borderRadius: BorderRadius.circular(8),
                         ),
@@ -694,7 +699,7 @@ class _StatPointsCard extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF00D1FF).withOpacity(0.1),
+                          color: const Color(0xFF00D1FF).withValues(alpha: 0.1),
                           border: Border.all(color: const Color(0xFF00D1FF)),
                           borderRadius: BorderRadius.circular(8),
                         ),
@@ -791,7 +796,7 @@ class _AttributeCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: const Color(0xFF121818),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.white.withOpacity(0.05)),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -799,7 +804,7 @@ class _AttributeCard extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                color: Colors.grey.withOpacity(0.7),
+                color: Colors.grey.withValues(alpha: 0.7),
                 fontWeight: FontWeight.bold,
                 fontSize: 14,
                 letterSpacing: 1.2,
@@ -899,8 +904,8 @@ class _CriticalVignette extends StatelessWidget {
           gradient: RadialGradient(
             colors: [
               Colors.transparent,
-              const Color(0xFFFF0000).withOpacity(0.1),
-              const Color(0xFFFF0000).withOpacity(0.4),
+              const Color(0xFFFF0000).withValues(alpha: 0.1),
+              const Color(0xFFFF0000).withValues(alpha: 0.4),
             ],
             stops: const [0.6, 0.8, 1.0],
           ),
@@ -918,7 +923,7 @@ class _DeathOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: Colors.black.withOpacity(0.95),
+      color: Colors.black.withValues(alpha: 0.95),
       width: double.infinity,
       height: double.infinity,
       child: Center(
@@ -968,7 +973,7 @@ class _DeathOverlay extends StatelessWidget {
                   borderRadius: BorderRadius.circular(4),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFFFF0000).withOpacity(0.3),
+                      color: const Color(0xFFFF0000).withValues(alpha: 0.3),
                       blurRadius: 10,
                     ),
                   ],
@@ -998,7 +1003,7 @@ class _LevelUpOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: Colors.black.withOpacity(0.85),
+      color: Colors.black.withValues(alpha: 0.85),
       width: double.infinity,
       height: double.infinity,
       child: Column(
@@ -1046,7 +1051,7 @@ class _LevelUpOverlay extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF00D1FF).withOpacity(0.3),
+                    color: const Color(0xFF00D1FF).withValues(alpha: 0.3),
                     blurRadius: 10,
                   ),
                 ],
