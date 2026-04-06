@@ -154,7 +154,6 @@ class _ProfileCard extends StatelessWidget {
   Color _getJobColor(String job) {
     switch (job.toUpperCase()) {
       case 'NECROMANCER':
-        return const Color(0xFF9D00FF);
       case 'SHADOW LORD':
       case 'SHADOW MONARCH':
       case 'THE MONARCH OF SHADOWS':
@@ -170,6 +169,7 @@ class _ProfileCard extends StatelessWidget {
     return Consumer<PlayerDataManager>(
       builder: (context, playerData, child) {
         final isNationalLevel = playerData.level >= 126;
+        final isHighRank = playerData.level >= 81; // SS-Rank or higher
         final job = playerData.job.toUpperCase();
         final Color jobColor = _getJobColor(job);
 
@@ -222,6 +222,7 @@ class _ProfileCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // --- Player Name ---
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
@@ -230,34 +231,62 @@ class _ProfileCard extends StatelessWidget {
                           style: neonGlowStyle,
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Row(
-                              children: [
-                                Text(
-                                  'TITLE: ',
-                                  style: neonGlowStyle.copyWith(fontSize: 13),
-                                ),
-                                Expanded(
-                                  child: Text(
-                                    playerData.title.toUpperCase(),
-                                    style: neonGlowStyle.copyWith(fontSize: 13),
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
-                            ),
+                      const SizedBox(height: 4),
+
+                      // --- Adaptive Title & Rank Logic ---
+                      if (isHighRank) ...[
+                        // Title on its own line
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Row(
+                            children: [
+                              Text(
+                                'TITLE: ',
+                                style: neonGlowStyle.copyWith(fontSize: 13),
+                              ),
+                              Text(
+                                playerData.title.toUpperCase(),
+                                style: neonGlowStyle.copyWith(fontSize: 13),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 8),
-                          RankBadge(rank: playerData.rank),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(height: 6),
+                        // Rank on its own line
+                        RankBadge(rank: playerData.rank),
+                      ] else ...[
+                        // Normal side-by-side layout
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  Text(
+                                    'TITLE: ',
+                                    style: neonGlowStyle.copyWith(fontSize: 13),
+                                  ),
+                                  Expanded(
+                                    child: Text(
+                                      playerData.title.toUpperCase(),
+                                      style: neonGlowStyle.copyWith(
+                                        fontSize: 13,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            RankBadge(rank: playerData.rank),
+                          ],
+                        ),
+                      ],
                       const SizedBox(height: 15),
-                      Center(
-                        child: _JobBadge(job: job, color: jobColor),
-                      ),
+
+                      // --- Dynamic Job Badge (Professional Border-Break Style) ---
+                      _JobBadge(job: job, color: jobColor),
                     ],
                   ),
                 ),
@@ -281,7 +310,7 @@ class _JobBadge extends StatelessWidget {
     return CustomPaint(
       painter: _JobBadgePainter(color: color),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
         child: FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(
@@ -319,30 +348,40 @@ class _JobBadgePainter extends CustomPainter {
 
     final path = Path();
 
-    // Create a high-tech frame with gaps for text
-    // Left bracket
-    path.moveTo(10, 0);
+    // Left side bracket/break
+    path.moveTo(20, 0);
     path.lineTo(0, 0);
     path.lineTo(0, size.height);
-    path.lineTo(10, size.height);
+    path.lineTo(20, size.height);
 
-    // Right bracket
-    path.moveTo(size.width - 10, 0);
+    // Right side bracket/break
+    path.moveTo(size.width - 20, 0);
     path.lineTo(size.width, 0);
     path.lineTo(size.width, size.height);
-    path.lineTo(size.width - 10, size.height);
+    path.lineTo(size.width - 20, size.height);
 
     canvas.drawPath(path, glowPaint);
     canvas.drawPath(path, paint);
 
-    // Small decorative accents
+    // Decorative high-tech accents on the corners
     final accentPaint = Paint()
       ..color = color
-      ..style = PaintingStyle.fill;
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
 
-    canvas.drawRect(Rect.fromLTWH(0, size.height / 2 - 5, 2, 10), accentPaint);
-    canvas.drawRect(
-      Rect.fromLTWH(size.width - 2, size.height / 2 - 5, 2, 10),
+    // Top-left accent
+    canvas.drawLine(const Offset(0, 0), const Offset(0, 10), accentPaint);
+    canvas.drawLine(const Offset(0, 0), const Offset(10, 0), accentPaint);
+
+    // Bottom-right accent
+    canvas.drawLine(
+      Offset(size.width, size.height),
+      Offset(size.width, size.height - 10),
+      accentPaint,
+    );
+    canvas.drawLine(
+      Offset(size.width, size.height),
+      Offset(size.width - 10, size.height),
       accentPaint,
     );
   }

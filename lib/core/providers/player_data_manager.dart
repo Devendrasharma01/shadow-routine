@@ -47,14 +47,13 @@ class PlayerDataManager with ChangeNotifier {
   bool _hasReachedShadowLord = false;
   bool _hasReachedShadowMonarch = false;
   bool _hasReachedMonarchOfShadows = false;
-  bool _hasReachedTitanOfTwilight = false;
 
   // --- Stat Allocation System ---
   int _strBase = 18;
   int _strAdded = 0;
   int _vitBase = 13;
   int _vitAdded = 0;
-  int _agiBase = 15;
+  int _agilityBase = 15;
   int _agiAdded = 0;
   int _intBase = 11;
   int _intAdded = 0;
@@ -116,7 +115,7 @@ class PlayerDataManager with ChangeNotifier {
 
       _strBase = prefs.getInt('player_str') ?? _strBase;
       _vitBase = prefs.getInt('player_vit') ?? _vitBase;
-      _agiBase = prefs.getInt('player_agi') ?? _agiBase;
+      _agilityBase = prefs.getInt('player_agi') ?? _agilityBase;
       _intBase = prefs.getInt('player_int') ?? _intBase;
       _availableStatPoints =
           prefs.getInt('player_stat_points') ?? _availableStatPoints;
@@ -131,8 +130,6 @@ class PlayerDataManager with ChangeNotifier {
           prefs.getBool('reached_shadow_monarch') ?? false;
       _hasReachedMonarchOfShadows =
           prefs.getBool('reached_monarch_of_shadows') ?? false;
-      _hasReachedTitanOfTwilight =
-          prefs.getBool('reached_titan_of_twilight') ?? false;
 
       final ownedItems = prefs.getStringList('player_owned_items') ?? [];
       _ownedItemIds.clear();
@@ -159,7 +156,7 @@ class PlayerDataManager with ChangeNotifier {
       await prefs.setDouble('player_xp', _currentXp);
       await prefs.setInt('player_str', _strBase);
       await prefs.setInt('player_vit', _vitBase);
-      await prefs.setInt('player_agi', _agiBase);
+      await prefs.setInt('player_agi', _agilityBase);
       await prefs.setInt('player_int', _intBase);
       await prefs.setInt('player_stat_points', _availableStatPoints);
       await prefs.setInt('player_mana_crystals', _manaCrystals);
@@ -172,10 +169,6 @@ class PlayerDataManager with ChangeNotifier {
       await prefs.setBool(
         'reached_monarch_of_shadows',
         _hasReachedMonarchOfShadows,
-      );
-      await prefs.setBool(
-        'reached_titan_of_twilight',
-        _hasReachedTitanOfTwilight,
       );
 
       // Save timestamp for background depletion sync
@@ -303,10 +296,7 @@ class PlayerDataManager with ChangeNotifier {
   void updatePlayerStatus(int level) {
     bool shouldShowOverlay = false;
 
-    if (level >= 126 && !_hasReachedTitanOfTwilight) {
-      _hasReachedTitanOfTwilight = true;
-      shouldShowOverlay = true;
-    } else if (level >= 81 && !_hasReachedMonarchOfShadows) {
+    if (level >= 81 && !_hasReachedMonarchOfShadows) {
       _hasReachedMonarchOfShadows = true;
       shouldShowOverlay = true;
     } else if (level >= 66 && !_hasReachedShadowMonarch) {
@@ -379,7 +369,7 @@ class PlayerDataManager with ChangeNotifier {
   // Attributes with equipment bonuses
   int get strength => _strBase + _getEquipmentBonus('STR');
   int get vitality => _vitBase + _getEquipmentBonus('VIT');
-  int get agility => _agiBase + _getEquipmentBonus('AGI');
+  int get agility => _agilityBase + _getEquipmentBonus('AGI');
   int get intelligence => _intBase + _getEquipmentBonus('INT');
 
   int _getEquipmentBonus(String stat) {
@@ -425,8 +415,7 @@ class PlayerDataManager with ChangeNotifier {
       if (jobTitle == 'SHADOW LORD' || jobTitle == 'SHADOW MONARCH') {
         return '5 sets of 20–30 reps\nAdd 5kg weight';
       }
-      if (jobTitle == 'THE MONARCH OF SHADOWS' ||
-          jobTitle == 'TITAN OF TWILIGHT') {
+      if (jobTitle == 'THE MONARCH OF SHADOWS') {
         return 'Max reps for 5 sets\n(Explosive variations)';
       }
     }
@@ -438,8 +427,7 @@ class PlayerDataManager with ChangeNotifier {
       if (jobTitle == 'SHADOW LORD' || jobTitle == 'SHADOW MONARCH') {
         return '5 sets of 30–40 reps\nAdd 10kg weight';
       }
-      if (jobTitle == 'THE MONARCH OF SHADOWS' ||
-          jobTitle == 'TITAN OF TWILIGHT') {
+      if (jobTitle == 'THE MONARCH OF SHADOWS') {
         return 'Pistol Squats: 4 sets of 12 reps';
       }
     }
@@ -485,7 +473,7 @@ class PlayerDataManager with ChangeNotifier {
         _vitBase += 15;
         break;
       case 'ASSASSIN':
-        _agiBase += 20;
+        _agilityBase += 20;
         break;
       case 'FIGHTER':
         _strBase += 10;
@@ -582,7 +570,7 @@ class PlayerDataManager with ChangeNotifier {
   void confirmStats() {
     _strBase += _strAdded;
     _vitBase += _vitAdded;
-    _agiBase += _agiAdded;
+    _agilityBase += _agiAdded;
     _intBase += _intAdded;
     _strAdded = 0;
     _vitAdded = 0;
@@ -685,7 +673,7 @@ class PlayerDataManager with ChangeNotifier {
     _maxXp = 150;
     _strBase = 18;
     _vitBase = 13;
-    _agiBase = 15;
+    _agilityBase = 15;
     _intBase = 11;
     _availableStatPoints = 5;
     _manaCrystals = 12500;
@@ -700,7 +688,6 @@ class PlayerDataManager with ChangeNotifier {
     _hasReachedShadowLord = false;
     _hasReachedShadowMonarch = false;
     _hasReachedMonarchOfShadows = false;
-    _hasReachedTitanOfTwilight = false;
 
     _recalculateStats();
     _hp = _maxHp;
@@ -715,12 +702,10 @@ class PlayerDataManager with ChangeNotifier {
     if (level <= 50) return 'NECROMANCER';
     if (level <= 65) return 'SHADOW LORD';
     if (level <= 80) return 'SHADOW MONARCH';
-    if (level <= 125) return 'THE MONARCH OF SHADOWS';
-    return 'TITAN OF TWILIGHT';
+    return 'THE MONARCH OF SHADOWS';
   }
 
   Color _getJobColor(int level) {
-    if (level >= 126) return const Color(0xFFFFD700); // Glowing Gold
     if (level >= 81) return const Color(0xFFFF10F0); // Intense Neon Magenta
     if (level >= 51) return const Color(0xFFBB00FF); // Neon Deep Purple
     if (level >= 40) return const Color(0xFF9D00FF); // Vibrant Glowing Purple
@@ -728,8 +713,6 @@ class PlayerDataManager with ChangeNotifier {
   }
 
   String _getJobDescription(int level) {
-    if (level >= 126)
-      return 'You have transcended mortality. Arise as the Titan of Twilight.';
     if (level >= 81)
       return 'You have attained the pinnacle of shadow mastery. You are now The Monarch of Shadows.';
     if (level >= 66)

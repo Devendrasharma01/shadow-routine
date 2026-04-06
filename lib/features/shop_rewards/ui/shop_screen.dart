@@ -123,47 +123,73 @@ class _ShopScreenState extends State<ShopScreen> {
 
   Widget _buildHeader(int manaCrystals) {
     const neonBlue = Color(0xFF00E5FF);
+    final mcString = manaCrystals.toString().replaceAllMapped(
+      RegExp(r"(\d{1,3})(?=(\d{3})+(?!\d))"),
+      (Match m) => "${m[1]},",
+    );
+
+    // Responsive Font Size: decrease if MC value is more than 7 digits
+    final double mcFontSize = manaCrystals.toString().length > 7 ? 13 : 16;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const Expanded(
-            child: Text(
-              'SYSTEM SHOP',
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: AppColors.cyan,
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 2,
-                shadows: [Shadow(color: AppColors.cyan, blurRadius: 10)],
+          // Header Layout Refactor: SYSTEM SHOP Text with priority and auto-scaling
+          Expanded(
+            flex: 3,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: const Text(
+                  'SYSTEM SHOP',
+                  style: TextStyle(
+                    color: AppColors.cyan,
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 2,
+                    shadows: [Shadow(color: AppColors.cyan, blurRadius: 10)],
+                  ),
+                ),
               ),
             ),
           ),
-          const SizedBox(width: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: Colors.black.withAlpha(127),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: neonBlue.withAlpha(127)),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const ManaCrystalIcon(size: 24),
-                const SizedBox(width: 8),
-                Text(
-                  '${manaCrystals.toString().replaceAllMapped(RegExp(r"(\d{1,3})(?=(\d{3})+(?!\d))"), (Match m) => "${m[1]},")} MC',
-                  style: const TextStyle(
-                    color: neonBlue,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                    shadows: [Shadow(color: neonBlue, blurRadius: 5)],
+          const SizedBox(width: 16),
+          // Mana Crystal Counter with Flexible constraint and auto-scaling
+          Flexible(
+            flex: 2,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.black.withAlpha(127),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: neonBlue.withAlpha(127)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const ManaCrystalIcon(size: 22),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        '$mcString MC',
+                        style: TextStyle(
+                          color: neonBlue,
+                          fontWeight: FontWeight.bold,
+                          fontSize: mcFontSize,
+                          shadows: const [
+                            Shadow(color: neonBlue, blurRadius: 5),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],
