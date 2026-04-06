@@ -10,38 +10,45 @@ class RankBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Extract only the rank letter (e.g., "E-Rank Hunter" -> "E")
+    String displayLetter = rank.split('-')[0].split(' ')[0].toUpperCase();
+    final bool isNational = rank.toLowerCase().contains('national');
+    if (isNational) displayLetter = 'S';
+
+    final Color badgeColor = isNational
+        ? const Color(0xFFFFD700)
+        : AppColors.cyan;
+    final Color textColor = isNational
+        ? const Color(0xFFFFD700)
+        : AppColors.purple;
+
     return Container(
       padding:
-          padding ?? const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          padding ?? const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: const Color(
-          0xFF0A1212,
-        ), // Very dark teal/black to match the image
-        borderRadius: BorderRadius.circular(8),
+        color: const Color(0xFF0A1212),
+        borderRadius: BorderRadius.circular(6),
         border: Border.all(
-          color: AppColors.cyan.withValues(alpha: 0.6),
-          width: 1.5,
+          color: badgeColor.withValues(alpha: 0.6),
+          width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.cyan.withValues(alpha: 0.15),
+            color: badgeColor.withValues(alpha: 0.15),
             blurRadius: 4,
             spreadRadius: 1,
           ),
         ],
       ),
       child: Text(
-        'RANK $rank',
+        isNational ? 'NATIONAL LEVEL' : 'RANK $displayLetter',
         style: TextStyle(
-          color: AppColors.purple,
+          color: textColor,
           fontWeight: FontWeight.w900,
-          fontSize: fontSize ?? 16,
-          letterSpacing: 1.5,
+          fontSize: fontSize ?? 11,
+          letterSpacing: 1.0,
           shadows: [
-            Shadow(
-              color: AppColors.purple.withValues(alpha: 0.7),
-              blurRadius: 10,
-            ),
+            Shadow(color: textColor.withValues(alpha: 0.7), blurRadius: 8),
           ],
         ),
       ),

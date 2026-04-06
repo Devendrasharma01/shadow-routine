@@ -5,6 +5,7 @@ import '../logic/dashboard_controller.dart';
 import '../data/dashboard_repository.dart';
 import '../../settings/logic/settings_provider.dart';
 import '../../../core/widgets/system_overlay.dart';
+import '../../../core/widgets/rank_badge.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -150,12 +151,28 @@ class _ProfileCard extends StatelessWidget {
 
   const _ProfileCard({required this.controller, required this.repository});
 
+  Color _getJobColor(String job) {
+    switch (job.toUpperCase()) {
+      case 'NECROMANCER':
+        return const Color(0xFF9D00FF);
+      case 'SHADOW LORD':
+      case 'SHADOW MONARCH':
+        return const Color(0xFFBB00FF);
+      case 'THE MONARCH OF SHADOWS':
+        return const Color(0xFFFF10F0);
+      default:
+        return const Color(0xFF00FFFF);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Consumer<PlayerDataManager>(
       builder: (context, playerData, child) {
-        final isNationalLevel = playerData.level >= 80;
-        final rankColor = _getRankColor(playerData.rank);
+        final isNationalLevel = playerData.level >= 126;
+        final job = playerData.job.toUpperCase();
+        final bool isSpecialJob = job != 'PLAYER' && job != 'NONE';
+        final Color jobColor = _getJobColor(job);
 
         // Shared neon glow style
         final neonGlowStyle = TextStyle(
@@ -171,7 +188,7 @@ class _ProfileCard extends StatelessWidget {
                   (isNationalLevel
                           ? const Color(0xFFFFD700)
                           : const Color(0xFF00D1FF))
-                      .withValues(alpha: 0.8),
+                      .withOpacity(0.8),
               blurRadius: 12,
             ),
           ],
@@ -185,20 +202,14 @@ class _ProfileCard extends StatelessWidget {
               color: const Color(0xFF121818),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color:
-                    (isNationalLevel
-                            ? const Color(0xFFFFD700)
-                            : playerData.jobColor)
-                        .withValues(alpha: 0.3),
+                color: (isNationalLevel ? const Color(0xFFFFD700) : jobColor)
+                    .withOpacity(0.3),
                 width: 1.5,
               ),
               boxShadow: [
                 BoxShadow(
-                  color:
-                      (isNationalLevel
-                              ? const Color(0xFFFFD700)
-                              : playerData.jobColor)
-                          .withValues(alpha: 0.1),
+                  color: (isNationalLevel ? const Color(0xFFFFD700) : jobColor)
+                      .withOpacity(0.1),
                   blurRadius: 20,
                   spreadRadius: 2,
                 ),
@@ -212,74 +223,56 @@ class _ProfileCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(playerData.name.toUpperCase(), style: neonGlowStyle),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          playerData.name.toUpperCase(),
+                          style: neonGlowStyle,
+                        ),
+                      ),
                       const SizedBox(height: 2),
                       Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            'TITLE: ',
-                            style: neonGlowStyle.copyWith(fontSize: 13),
-                          ),
-                          Text(
-                            playerData.title.toUpperCase(),
-                            style: neonGlowStyle.copyWith(fontSize: 13),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _Chip(
-                            label: playerData.rank
-                                .split('-')[0]
-                                .split(' ')[0]
-                                .toUpperCase(),
-                            color: rankColor,
-                            isOutlined: true,
-                            isNational: isNationalLevel,
-                          ),
-                          const SizedBox(width: 15),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                          Flexible(
+                            child: Row(
                               children: [
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    playerData.job.toUpperCase(),
-                                    maxLines: 1,
-                                    style: TextStyle(
-                                      color: playerData.jobColor,
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w900,
-                                      letterSpacing: 0.5,
-                                      shadows: [
-                                        Shadow(
-                                          color: playerData.jobColor,
-                                          blurRadius: 12,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
                                 Text(
-                                  'CURRENT JOB',
-                                  style: TextStyle(
-                                    color: playerData.jobColor.withValues(
-                                      alpha: 0.8,
-                                    ),
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                    letterSpacing: 1.0,
+                                  'TITLE: ',
+                                  style: neonGlowStyle.copyWith(fontSize: 13),
+                                ),
+                                Flexible(
+                                  child: Text(
+                                    playerData.title.toUpperCase(),
+                                    style: neonGlowStyle.copyWith(fontSize: 13),
+                                    overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
                               ],
                             ),
                           ),
+                          const SizedBox(width: 8),
+                          if (!isSpecialJob) RankBadge(rank: playerData.rank),
                         ],
                       ),
+                      const SizedBox(height: 12),
+                      if (isSpecialJob) ...[
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            RankBadge(rank: playerData.rank),
+                            const SizedBox(height: 10),
+                            _JobBadge(
+                              job: job,
+                              color: jobColor,
+                              isFullWidth: true,
+                            ),
+                          ],
+                        ),
+                      ] else ...[
+                        _JobBadge(job: job, color: jobColor),
+                      ],
                     ],
                   ),
                 ),
@@ -290,12 +283,63 @@ class _ProfileCard extends StatelessWidget {
       },
     );
   }
+}
 
-  Color _getRankColor(String rank) {
-    if (rank.contains('National')) return const Color(0xFFFFD700);
-    if (rank.contains('SSS')) return const Color(0xFFFF0040);
-    if (rank.contains('SS')) return const Color(0xFFB44BFF);
-    return const Color(0xFF00D1FF);
+class _JobBadge extends StatelessWidget {
+  final String job;
+  final Color color;
+  final bool isFullWidth;
+
+  const _JobBadge({
+    required this.job,
+    required this.color,
+    this.isFullWidth = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isSpecialJob = job != 'PLAYER' && job != 'NONE';
+    final double borderOpacity = isSpecialJob ? 0.8 : 0.2;
+    final double textOpacity = isSpecialJob ? 1.0 : 0.4;
+
+    Widget content = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0A1212),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: color.withOpacity(borderOpacity), width: 1.2),
+        boxShadow: isSpecialJob
+            ? [
+                BoxShadow(
+                  color: color.withOpacity(0.3),
+                  blurRadius: 8,
+                  spreadRadius: 1,
+                ),
+              ]
+            : null,
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(
+          'JOB: ${job.toUpperCase()}',
+          style: TextStyle(
+            color: color.withOpacity(textOpacity),
+            fontWeight: FontWeight.bold,
+            fontSize: 11,
+            letterSpacing: 1.0,
+            shadows: isSpecialJob
+                ? [Shadow(color: color, blurRadius: 10)]
+                : null,
+          ),
+        ),
+      ),
+    );
+
+    if (isFullWidth) {
+      return SizedBox(width: double.infinity, child: content);
+    }
+    return content;
   }
 }
 
@@ -307,7 +351,7 @@ class _Avatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isNational = level >= 80;
+    final isNational = level >= 126;
     final primaryColor = isNational
         ? const Color(0xFFFFD700)
         : const Color(0xFF00D1FF);
@@ -364,87 +408,6 @@ class _Avatar extends StatelessWidget {
         ),
       ],
     );
-  }
-}
-
-class _Chip extends StatefulWidget {
-  final String label;
-  final Color color;
-  final bool isOutlined;
-  final bool isNational;
-
-  const _Chip({
-    required this.label,
-    required this.color,
-    required this.isOutlined,
-    this.isNational = false,
-  });
-
-  @override
-  State<_Chip> createState() => _ChipState();
-}
-
-class _ChipState extends State<_Chip> with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _animation;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1500),
-    )..repeat(reverse: true);
-    _animation = Tween<double>(
-      begin: 1.0,
-      end: 1.1,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    Widget chip = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: widget.isOutlined
-            ? Colors.transparent
-            : widget.color.withValues(alpha: 0.15),
-        border: Border.all(color: widget.color.withValues(alpha: 0.6)),
-        borderRadius: BorderRadius.circular(4),
-        boxShadow: widget.isNational
-            ? [
-                BoxShadow(
-                  color: widget.color.withValues(alpha: 0.3),
-                  blurRadius: 8,
-                  spreadRadius: 1,
-                ),
-              ]
-            : null,
-      ),
-      child: Text(
-        widget.label == "NATIONAL" ? "NATIONAL LEVEL" : widget.label,
-        style: TextStyle(
-          color: widget.color,
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 0.5,
-          shadows: widget.isNational
-              ? [Shadow(color: widget.color, blurRadius: 10)]
-              : null,
-        ),
-      ),
-    );
-
-    if (widget.isNational) {
-      return ScaleTransition(scale: _animation, child: chip);
-    }
-    return chip;
   }
 }
 
@@ -523,7 +486,7 @@ class _StatBar extends StatelessWidget {
           height: 8,
           width: double.infinity,
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.05),
+            color: Colors.white.withOpacity(0.05),
             borderRadius: BorderRadius.circular(4),
           ),
           child: FractionallySizedBox(
@@ -534,10 +497,7 @@ class _StatBar extends StatelessWidget {
                 color: color,
                 borderRadius: BorderRadius.circular(4),
                 boxShadow: [
-                  BoxShadow(
-                    color: color.withValues(alpha: 0.4),
-                    blurRadius: 10,
-                  ),
+                  BoxShadow(color: color.withOpacity(0.4), blurRadius: 10),
                 ],
               ),
             ),
@@ -590,7 +550,7 @@ class _XPBar extends StatelessWidget {
             tween: Tween<double>(begin: 0, end: progress),
             builder: (context, value, child) => LinearProgressIndicator(
               value: value,
-              backgroundColor: Colors.white.withValues(alpha: 0.05),
+              backgroundColor: Colors.white.withOpacity(0.05),
               valueColor: const AlwaysStoppedAnimation<Color>(
                 Color(0xFFB44BFF),
               ),
@@ -616,9 +576,9 @@ class _StatPointsCard extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 25),
               decoration: BoxDecoration(
-                color: const Color(0xFF121818).withValues(alpha: 0.4),
+                color: const Color(0xFF121818).withOpacity(0.4),
                 border: Border.all(
-                  color: const Color(0xFF00D1FF).withValues(alpha: 0.3),
+                  color: const Color(0xFF00D1FF).withOpacity(0.3),
                 ),
                 borderRadius: BorderRadius.circular(8),
               ),
@@ -641,7 +601,7 @@ class _StatPointsCard extends StatelessWidget {
                       color: const Color(0xFF00D1FF),
                       shadows: [
                         Shadow(
-                          color: const Color(0xFF00D1FF).withValues(alpha: 0.8),
+                          color: const Color(0xFF00D1FF).withOpacity(0.8),
                           blurRadius: 15,
                         ),
                       ],
@@ -663,7 +623,7 @@ class _StatPointsCard extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFF4B6B).withValues(alpha: 0.1),
+                          color: const Color(0xFFFF4B6B).withOpacity(0.1),
                           border: Border.all(color: const Color(0xFFFF4B6B)),
                           borderRadius: BorderRadius.circular(8),
                         ),
@@ -687,7 +647,7 @@ class _StatPointsCard extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF00D1FF).withValues(alpha: 0.1),
+                          color: const Color(0xFF00D1FF).withOpacity(0.1),
                           border: Border.all(color: const Color(0xFF00D1FF)),
                           borderRadius: BorderRadius.circular(8),
                         ),
@@ -784,7 +744,7 @@ class _AttributeCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: const Color(0xFF121818),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+          border: Border.all(color: Colors.white.withOpacity(0.05)),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -792,7 +752,7 @@ class _AttributeCard extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                color: Colors.grey.withValues(alpha: 0.7),
+                color: Colors.grey.withOpacity(0.7),
                 fontWeight: FontWeight.bold,
                 fontSize: 14,
                 letterSpacing: 1.2,
@@ -860,7 +820,7 @@ class _DashboardOverlays extends StatelessWidget {
                 title: '[ SYSTEM NOTIFICATION ]',
                 message: manager.rankDescription,
                 buttonLabel: 'CONFIRM',
-                accentColor: manager.level >= 80
+                accentColor: manager.level >= 126
                     ? const Color(0xFFFFD700)
                     : const Color(0xFF00D1FF),
                 onConfirm: () => manager.dismissRankUp(),
@@ -892,8 +852,8 @@ class _CriticalVignette extends StatelessWidget {
           gradient: RadialGradient(
             colors: [
               Colors.transparent,
-              const Color(0xFFFF0000).withValues(alpha: 0.1),
-              const Color(0xFFFF0000).withValues(alpha: 0.4),
+              const Color(0xFFFF0000).withOpacity(0.1),
+              const Color(0xFFFF0000).withOpacity(0.4),
             ],
             stops: const [0.6, 0.8, 1.0],
           ),
@@ -911,7 +871,7 @@ class _DeathOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: Colors.black.withValues(alpha: 0.95),
+      color: Colors.black.withOpacity(0.95),
       width: double.infinity,
       height: double.infinity,
       child: Center(
@@ -961,7 +921,7 @@ class _DeathOverlay extends StatelessWidget {
                   borderRadius: BorderRadius.circular(4),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFFFF0000).withValues(alpha: 0.3),
+                      color: const Color(0xFFFF0000).withOpacity(0.3),
                       blurRadius: 10,
                     ),
                   ],
@@ -991,7 +951,7 @@ class _LevelUpOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: Colors.black.withValues(alpha: 0.85),
+      color: Colors.black.withOpacity(0.85),
       width: double.infinity,
       height: double.infinity,
       child: Column(
@@ -1039,7 +999,7 @@ class _LevelUpOverlay extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF00D1FF).withValues(alpha: 0.3),
+                    color: const Color(0xFF00D1FF).withOpacity(0.3),
                     blurRadius: 10,
                   ),
                 ],

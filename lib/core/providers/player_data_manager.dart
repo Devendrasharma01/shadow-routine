@@ -23,9 +23,9 @@ class PlayerDataManager with ChangeNotifier {
   bool _showRankUpOverlay = false;
 
   // --- HP/MP System ---
-  double _hp = 50.0;
+  double _hp = -1.0;
   double _maxHp = 50.0;
-  double _mp = 100.0;
+  double _mp = -1.0;
   double _maxMp = 100.0;
 
   // --- Level Up Stats tracking for Overlay ---
@@ -41,6 +41,13 @@ class PlayerDataManager with ChangeNotifier {
   String _pendingJobTitle = '';
   Color _pendingJobColor = Colors.white;
   String _pendingJobDescription = '';
+
+  // Persistent Flags for One-Time Notifications
+  bool _hasReachedNecromancer = false;
+  bool _hasReachedShadowLord = false;
+  bool _hasReachedShadowMonarch = false;
+  bool _hasReachedMonarchOfShadows = false;
+  bool _hasReachedTitanOfTwilight = false;
 
   // --- Stat Allocation System ---
   int _strBase = 18;
@@ -117,6 +124,16 @@ class PlayerDataManager with ChangeNotifier {
       _hp = prefs.getDouble('player_hp') ?? _hp;
       _mp = prefs.getDouble('player_mp') ?? _mp;
 
+      // Load Progression Flags
+      _hasReachedNecromancer = prefs.getBool('reached_necromancer') ?? false;
+      _hasReachedShadowLord = prefs.getBool('reached_shadow_lord') ?? false;
+      _hasReachedShadowMonarch =
+          prefs.getBool('reached_shadow_monarch') ?? false;
+      _hasReachedMonarchOfShadows =
+          prefs.getBool('reached_monarch_of_shadows') ?? false;
+      _hasReachedTitanOfTwilight =
+          prefs.getBool('reached_titan_of_twilight') ?? false;
+
       final ownedItems = prefs.getStringList('player_owned_items') ?? [];
       _ownedItemIds.clear();
       _ownedItemIds.addAll(ownedItems);
@@ -147,6 +164,19 @@ class PlayerDataManager with ChangeNotifier {
       await prefs.setInt('player_stat_points', _availableStatPoints);
       await prefs.setInt('player_mana_crystals', _manaCrystals);
       await prefs.setStringList('player_owned_items', _ownedItemIds);
+
+      // Save Progression Flags
+      await prefs.setBool('reached_necromancer', _hasReachedNecromancer);
+      await prefs.setBool('reached_shadow_lord', _hasReachedShadowLord);
+      await prefs.setBool('reached_shadow_monarch', _hasReachedShadowMonarch);
+      await prefs.setBool(
+        'reached_monarch_of_shadows',
+        _hasReachedMonarchOfShadows,
+      );
+      await prefs.setBool(
+        'reached_titan_of_twilight',
+        _hasReachedTitanOfTwilight,
+      );
 
       // Save timestamp for background depletion sync
       await prefs.setString('lastLogoutTime', DateTime.now().toIso8601String());
@@ -198,6 +228,10 @@ class PlayerDataManager with ChangeNotifier {
 
     // Max MP = 100 + (Level * 15)
     _maxMp = 100 + (_level * 15.0);
+
+    // If HP/MP haven't been loaded yet (new player), set them to max
+    if (_hp == -1.0) _hp = _maxHp;
+    if (_mp == -1.0) _mp = _maxMp;
 
     _hp = _hp.clamp(0, _maxHp);
     _mp = _mp.clamp(0, _maxMp);
@@ -255,18 +289,43 @@ class PlayerDataManager with ChangeNotifier {
   }
 
   void _checkMilestones() {
-    final milestones = [40, 45, 55, 70, 85, 130];
-    if (milestones.contains(_level)) {
-      _pendingJobTitle = _getJobTitle(_level);
-      _pendingJobColor = _getJobColor(_level);
-      _pendingJobDescription = _getJobDescription(_level);
-      _showJobChangeOverlay = true;
-    }
-
+    // Rank Change Check (Existing logic preserved)
     String newRank = _getRankName(_level);
     if (newRank != _rank) {
       _rank = newRank;
       _showRankUpOverlay = true;
+    }
+
+    // Unified Job Change Check
+    updatePlayerStatus(_level);
+  }
+
+  void updatePlayerStatus(int level) {
+    bool shouldShowOverlay = false;
+
+    if (level >= 126 && !_hasReachedTitanOfTwilight) {
+      _hasReachedTitanOfTwilight = true;
+      shouldShowOverlay = true;
+    } else if (level >= 81 && !_hasReachedMonarchOfShadows) {
+      _hasReachedMonarchOfShadows = true;
+      shouldShowOverlay = true;
+    } else if (level >= 66 && !_hasReachedShadowMonarch) {
+      _hasReachedShadowMonarch = true;
+      shouldShowOverlay = true;
+    } else if (level >= 51 && !_hasReachedShadowLord) {
+      _hasReachedShadowLord = true;
+      shouldShowOverlay = true;
+    } else if (level >= 40 && !_hasReachedNecromancer) {
+      _hasReachedNecromancer = true;
+      shouldShowOverlay = true;
+    }
+
+    if (shouldShowOverlay) {
+      _pendingJobTitle = _getJobTitle(level);
+      _pendingJobColor = _getJobColor(level);
+      _pendingJobDescription = _getJobDescription(level);
+      _showJobChangeOverlay = true;
+      _saveData();
     }
   }
 
@@ -338,9 +397,11 @@ class PlayerDataManager with ChangeNotifier {
 
   String get questHeaderDescription {
     String jobTitle = _getJobTitle(_level);
-    if (jobTitle == 'Player') return 'BASIC CONDITIONING';
-    if (jobTitle == 'Necromancer') return 'UNDEAD ENDURANCE TRAINING';
-    if (jobTitle == 'Shadow Monarch') return 'SHADOW TRAINING';
+    if (jobTitle == 'PLAYER') return 'BASIC CONDITIONING';
+    if (jobTitle == 'NECROMANCER') return 'UNDEAD ENDURANCE TRAINING';
+    if (jobTitle == 'SHADOW LORD' || jobTitle == 'SHADOW MONARCH') {
+      return 'SHADOW TRAINING';
+    }
     return 'ABSOLUTE MONARCH CONDITIONING';
   }
 
@@ -358,33 +419,35 @@ class PlayerDataManager with ChangeNotifier {
     String jobTitle = _getJobTitle(_level);
 
     if (questId == 'push_ups') {
-      if (jobTitle == 'Necromancer') {
+      if (jobTitle == 'NECROMANCER') {
         return '4 sets of 15–20 reps';
       }
-      if (jobTitle == 'Shadow Monarch') {
+      if (jobTitle == 'SHADOW LORD' || jobTitle == 'SHADOW MONARCH') {
         return '5 sets of 20–30 reps\nAdd 5kg weight';
       }
-      if (jobTitle == 'The Monarch of Shadows') {
+      if (jobTitle == 'THE MONARCH OF SHADOWS' ||
+          jobTitle == 'TITAN OF TWILIGHT') {
         return 'Max reps for 5 sets\n(Explosive variations)';
       }
     }
 
     if (questId == 'squats_d1' || questId == 'lunges') {
-      if (jobTitle == 'Necromancer') {
+      if (jobTitle == 'NECROMANCER') {
         return '4 sets of 20–25 reps';
       }
-      if (jobTitle == 'Shadow Monarch') {
+      if (jobTitle == 'SHADOW LORD' || jobTitle == 'SHADOW MONARCH') {
         return '5 sets of 30–40 reps\nAdd 10kg weight';
       }
-      if (jobTitle == 'The Monarch of Shadows') {
+      if (jobTitle == 'THE MONARCH OF SHADOWS' ||
+          jobTitle == 'TITAN OF TWILIGHT') {
         return 'Pistol Squats: 4 sets of 12 reps';
       }
     }
 
-    if (jobTitle == 'Necromancer') {
+    if (jobTitle == 'NECROMANCER') {
       return 'Increase Intensity by 20%';
     }
-    if (jobTitle == 'Shadow Monarch') {
+    if (jobTitle == 'SHADOW LORD' || jobTitle == 'SHADOW MONARCH') {
       return 'Increase Intensity by 50%';
     }
 
@@ -631,6 +694,14 @@ class PlayerDataManager with ChangeNotifier {
     _equippedArmorId = null;
     _title = 'NONE';
     _isStatPackageApplied = false;
+
+    // Reset Flags
+    _hasReachedNecromancer = false;
+    _hasReachedShadowLord = false;
+    _hasReachedShadowMonarch = false;
+    _hasReachedMonarchOfShadows = false;
+    _hasReachedTitanOfTwilight = false;
+
     _recalculateStats();
     _hp = _maxHp;
     _mp = _maxMp;
@@ -640,38 +711,46 @@ class PlayerDataManager with ChangeNotifier {
   }
 
   String _getJobTitle(int level) {
-    if (level < 40) return 'Player';
-    if (level <= 44) return 'Necromancer';
-    if (level <= 54) return 'Shadow Monarch';
-    return 'The Monarch of Shadows';
+    if (level <= 39) return 'PLAYER';
+    if (level <= 50) return 'NECROMANCER';
+    if (level <= 65) return 'SHADOW LORD';
+    if (level <= 80) return 'SHADOW MONARCH';
+    if (level <= 125) return 'THE MONARCH OF SHADOWS';
+    return 'TITAN OF TWILIGHT';
   }
 
   Color _getJobColor(int level) {
-    if (level < 40) return const Color(0xFF00E5FF);
-    // Necromancer and beyond are Purple
-    return const Color(0xFF9C27B0);
+    if (level >= 126) return const Color(0xFFFFD700); // Glowing Gold
+    if (level >= 81) return const Color(0xFFFF10F0); // Intense Neon Magenta
+    if (level >= 51) return const Color(0xFFBB00FF); // Neon Deep Purple
+    if (level >= 40) return const Color(0xFF9D00FF); // Vibrant Glowing Purple
+    return const Color(0xFF00FFFF); // Classic Glowing Cyan
   }
 
   String _getJobDescription(int level) {
-    if (level == 40) {
+    if (level >= 126)
+      return 'You have transcended mortality. Arise as the Titan of Twilight.';
+    if (level >= 81)
+      return 'You have attained the pinnacle of shadow mastery. You are now The Monarch of Shadows.';
+    if (level >= 66)
+      return 'You have ascended as the King of Shadows. Your army grows stronger.';
+    if (level >= 51)
+      return 'The shadows bow to you. You have become a Shadow Lord.';
+    if (level >= 40)
       return 'The dead shall serve you. You have unlocked the Necromancer class.';
-    }
-    if (level == 45) {
-      return 'You have ascended as the King of Shadows. Arise and lead your army.';
-    }
     return '';
   }
 
   String _getRankName(int level) {
-    if (level <= 10) return 'E-Rank Newcomer';
-    if (level <= 20) return 'D-Rank Hunter';
-    if (level <= 35) return 'C-Rank Hunter';
-    if (level <= 50) return 'B-Rank Hunter';
-    if (level <= 65) return 'A-Rank Hunter';
-    if (level <= 80) return 'S-Rank Hunter';
-    if (level <= 100) return 'SS-Rank Hunter';
-    if (level <= 125) return 'SSS-Rank Hunter';
-    return 'National Level Hunter';
+    if (level <= 10) return 'E-Rank';
+    if (level <= 20) return 'D-Rank';
+    if (level <= 35) return 'C-Rank';
+    if (level <= 50) return 'B-Rank';
+    if (level <= 65) return 'A-Rank';
+    if (level <= 80) return 'S-Rank';
+    if (level <= 100) return 'SS-Rank';
+    if (level <= 125) return 'SSS-Rank';
+    return 'National Level';
   }
 
   String get rankDescription {
