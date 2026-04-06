@@ -154,15 +154,24 @@ class _ProfileCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<PlayerDataManager>(
       builder: (context, playerData, child) {
-        // Shared neon cyan glow style
-        final neonCyanGlowStyle = TextStyle(
+        final isNationalLevel = playerData.level >= 80;
+        final rankColor = _getRankColor(playerData.rank);
+
+        // Shared neon glow style
+        final neonGlowStyle = TextStyle(
           fontSize: 22,
           fontWeight: FontWeight.w900,
-          color: const Color(0xFF00D1FF),
+          color: isNationalLevel
+              ? const Color(0xFFFFD700)
+              : const Color(0xFF00D1FF),
           letterSpacing: 0.5,
           shadows: [
             Shadow(
-              color: const Color(0xFF00D1FF).withValues(alpha: 0.8),
+              color:
+                  (isNationalLevel
+                          ? const Color(0xFFFFD700)
+                          : const Color(0xFF00D1FF))
+                      .withValues(alpha: 0.8),
               blurRadius: 12,
             ),
           ],
@@ -176,12 +185,20 @@ class _ProfileCard extends StatelessWidget {
               color: const Color(0xFF121818),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: playerData.jobColor.withValues(alpha: 0.3),
+                color:
+                    (isNationalLevel
+                            ? const Color(0xFFFFD700)
+                            : playerData.jobColor)
+                        .withValues(alpha: 0.3),
                 width: 1.5,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: playerData.jobColor.withValues(alpha: 0.1),
+                  color:
+                      (isNationalLevel
+                              ? const Color(0xFFFFD700)
+                              : playerData.jobColor)
+                          .withValues(alpha: 0.1),
                   blurRadius: 20,
                   spreadRadius: 2,
                 ),
@@ -195,20 +212,17 @@ class _ProfileCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        playerData.name.toUpperCase(),
-                        style: neonCyanGlowStyle,
-                      ),
+                      Text(playerData.name.toUpperCase(), style: neonGlowStyle),
                       const SizedBox(height: 2),
                       Row(
                         children: [
                           Text(
                             'TITLE: ',
-                            style: neonCyanGlowStyle.copyWith(fontSize: 13),
+                            style: neonGlowStyle.copyWith(fontSize: 13),
                           ),
                           Text(
                             playerData.title.toUpperCase(),
-                            style: neonCyanGlowStyle.copyWith(fontSize: 13),
+                            style: neonGlowStyle.copyWith(fontSize: 13),
                           ),
                         ],
                       ),
@@ -217,28 +231,37 @@ class _ProfileCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           _Chip(
-                            label: playerData.rank.split(' ')[0].toUpperCase(),
-                            color: const Color(0xFF00D1FF),
+                            label: playerData.rank
+                                .split('-')[0]
+                                .split(' ')[0]
+                                .toUpperCase(),
+                            color: rankColor,
                             isOutlined: true,
+                            isNational: isNationalLevel,
                           ),
                           const SizedBox(width: 15),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  playerData.job.toUpperCase(),
-                                  style: TextStyle(
-                                    color: playerData.jobColor,
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: 0.5,
-                                    shadows: [
-                                      Shadow(
-                                        color: playerData.jobColor,
-                                        blurRadius: 12,
-                                      ),
-                                    ],
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    playerData.job.toUpperCase(),
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      color: playerData.jobColor,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: 0.5,
+                                      shadows: [
+                                        Shadow(
+                                          color: playerData.jobColor,
+                                          blurRadius: 12,
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                                 Text(
@@ -267,6 +290,13 @@ class _ProfileCard extends StatelessWidget {
       },
     );
   }
+
+  Color _getRankColor(String rank) {
+    if (rank.contains('National')) return const Color(0xFFFFD700);
+    if (rank.contains('SSS')) return const Color(0xFFFF0040);
+    if (rank.contains('SS')) return const Color(0xFFB44BFF);
+    return const Color(0xFF00D1FF);
+  }
 }
 
 class _Avatar extends StatelessWidget {
@@ -277,6 +307,14 @@ class _Avatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isNational = level >= 80;
+    final primaryColor = isNational
+        ? const Color(0xFFFFD700)
+        : const Color(0xFF00D1FF);
+    final secondaryColor = isNational
+        ? const Color(0xFFFFFFFF)
+        : const Color(0xFFB44BFF);
+
     return Stack(
       children: [
         ClipPath(
@@ -284,9 +322,9 @@ class _Avatar extends StatelessWidget {
           child: Container(
             width: 86,
             height: 96,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [Color(0xFFB44BFF), Color(0xFF00D1FF)],
+                colors: [secondaryColor, primaryColor],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
@@ -311,15 +349,15 @@ class _Avatar extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(
               color: Colors.black,
-              border: Border.all(color: const Color(0xFFB44BFF)),
+              border: Border.all(color: secondaryColor),
               borderRadius: BorderRadius.circular(2),
             ),
             child: Text(
               'LV. $level',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFFB44BFF),
+                color: secondaryColor,
               ),
             ),
           ),
@@ -329,36 +367,84 @@ class _Avatar extends StatelessWidget {
   }
 }
 
-class _Chip extends StatelessWidget {
+class _Chip extends StatefulWidget {
   final String label;
   final Color color;
   final bool isOutlined;
+  final bool isNational;
 
   const _Chip({
     required this.label,
     required this.color,
     required this.isOutlined,
+    this.isNational = false,
   });
 
   @override
+  State<_Chip> createState() => _ChipState();
+}
+
+class _ChipState extends State<_Chip> with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _animation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    )..repeat(reverse: true);
+    _animation = Tween<double>(
+      begin: 1.0,
+      end: 1.1,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Container(
+    Widget chip = Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: isOutlined ? Colors.transparent : color.withValues(alpha: 0.15),
-        border: Border.all(color: color.withValues(alpha: 0.6)),
+        color: widget.isOutlined
+            ? Colors.transparent
+            : widget.color.withValues(alpha: 0.15),
+        border: Border.all(color: widget.color.withValues(alpha: 0.6)),
         borderRadius: BorderRadius.circular(4),
+        boxShadow: widget.isNational
+            ? [
+                BoxShadow(
+                  color: widget.color.withValues(alpha: 0.3),
+                  blurRadius: 8,
+                  spreadRadius: 1,
+                ),
+              ]
+            : null,
       ),
       child: Text(
-        label,
+        widget.label == "NATIONAL" ? "NATIONAL LEVEL" : widget.label,
         style: TextStyle(
-          color: color,
+          color: widget.color,
           fontSize: 11,
           fontWeight: FontWeight.bold,
           letterSpacing: 0.5,
+          shadows: widget.isNational
+              ? [Shadow(color: widget.color, blurRadius: 10)]
+              : null,
         ),
       ),
     );
+
+    if (widget.isNational) {
+      return ScaleTransition(scale: _animation, child: chip);
+    }
+    return chip;
   }
 }
 
@@ -569,27 +655,56 @@ class _StatPointsCard extends StatelessWidget {
                 manager.agilityAdded > 0 ||
                 manager.intelligenceAdded > 0) ...[
               const SizedBox(height: 15),
-              GestureDetector(
-                onTap: () => manager.confirmStats(),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF00D1FF).withValues(alpha: 0.1),
-                    border: Border.all(color: const Color(0xFF00D1FF)),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Center(
-                    child: Text(
-                      'SAVE CHANGES',
-                      style: TextStyle(
-                        color: Color(0xFF00D1FF),
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1.2,
+              Row(
+                children: [
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => manager.cancelStats(),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFF4B6B).withValues(alpha: 0.1),
+                          border: Border.all(color: const Color(0xFFFF4B6B)),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Center(
+                          child: Text(
+                            'CANCEL',
+                            style: TextStyle(
+                              color: Color(0xFFFF4B6B),
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 1.2,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
+                  const SizedBox(width: 15),
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => manager.confirmStats(),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF00D1FF).withValues(alpha: 0.1),
+                          border: Border.all(color: const Color(0xFF00D1FF)),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Center(
+                          child: Text(
+                            'SAVE CHANGES',
+                            style: TextStyle(
+                              color: Color(0xFF00D1FF),
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 1.2,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ],
@@ -740,6 +855,16 @@ class _DashboardOverlays extends StatelessWidget {
               const _CriticalVignette(),
             if (manager.isHpExhausted) _DeathOverlay(manager: manager),
             if (manager.showLevelUpOverlay) _LevelUpOverlay(manager: manager),
+            if (manager.showRankUpOverlay)
+              SystemOverlay(
+                title: '[ SYSTEM NOTIFICATION ]',
+                message: manager.rankDescription,
+                buttonLabel: 'CONFIRM',
+                accentColor: manager.level >= 80
+                    ? const Color(0xFFFFD700)
+                    : const Color(0xFF00D1FF),
+                onConfirm: () => manager.dismissRankUp(),
+              ),
             if (manager.showInsufficientPointsOverlay)
               SystemOverlay(
                 title: '[ SYSTEM ALERT ]',

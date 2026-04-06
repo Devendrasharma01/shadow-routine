@@ -279,6 +279,7 @@ class PlayerDataManager with ChangeNotifier {
 
   // Getters
   String get name => _name;
+  String get playerName => _name;
   String get job => _getJobTitle(_level);
   Color get jobColor => _getJobColor(_level);
   String get title => _title;
@@ -286,7 +287,9 @@ class PlayerDataManager with ChangeNotifier {
   int get level => _level;
   int get prevLevel => _prevLevel;
   double get currentXp => _currentXp;
+  double get experience => _currentXp;
   double get maxXp => _maxXp;
+  double get requiredExperience => _maxXp;
   double get hp => _hp;
   double get maxHp => _maxHp;
   double get prevMaxHp => _prevMaxHp;
@@ -343,29 +346,47 @@ class PlayerDataManager with ChangeNotifier {
 
   int get questXpReward => (10 * pow(1.12, _level)).round();
 
-  int get questManaCrystalReward => (50 * pow(1.12, _level - 1)).round();
+  int get questManaCrystalReward {
+    int baseReward = (50 * pow(1.12, _level - 1)).round();
+    if (_level >= 80) {
+      return baseReward * 2; // National Level Multiplier
+    }
+    return baseReward;
+  }
 
   String getQuestDifficulty(String questId, String baseGoal) {
     String jobTitle = _getJobTitle(_level);
 
     if (questId == 'push_ups') {
-      if (jobTitle == 'Necromancer') return '4 sets of 15–20 reps';
-      if (jobTitle == 'Shadow Monarch')
+      if (jobTitle == 'Necromancer') {
+        return '4 sets of 15–20 reps';
+      }
+      if (jobTitle == 'Shadow Monarch') {
         return '5 sets of 20–30 reps\nAdd 5kg weight';
-      if (jobTitle == 'The Monarch of Shadows')
+      }
+      if (jobTitle == 'The Monarch of Shadows') {
         return 'Max reps for 5 sets\n(Explosive variations)';
+      }
     }
 
     if (questId == 'squats_d1' || questId == 'lunges') {
-      if (jobTitle == 'Necromancer') return '4 sets of 20–25 reps';
-      if (jobTitle == 'Shadow Monarch')
+      if (jobTitle == 'Necromancer') {
+        return '4 sets of 20–25 reps';
+      }
+      if (jobTitle == 'Shadow Monarch') {
         return '5 sets of 30–40 reps\nAdd 10kg weight';
-      if (jobTitle == 'The Monarch of Shadows')
+      }
+      if (jobTitle == 'The Monarch of Shadows') {
         return 'Pistol Squats: 4 sets of 12 reps';
+      }
     }
 
-    if (jobTitle == 'Necromancer') return 'Increase Intensity by 20%';
-    if (jobTitle == 'Shadow Monarch') return 'Increase Intensity by 50%';
+    if (jobTitle == 'Necromancer') {
+      return 'Increase Intensity by 20%';
+    }
+    if (jobTitle == 'Shadow Monarch') {
+      return 'Increase Intensity by 50%';
+    }
 
     return baseGoal;
   }
@@ -437,19 +458,61 @@ class PlayerDataManager with ChangeNotifier {
     }
     switch (attrName.toUpperCase()) {
       case 'STR':
+      case 'STRENGTH':
         _strAdded++;
         break;
       case 'VIT':
+      case 'VITALITY':
         _vitAdded++;
         break;
       case 'AGI':
+      case 'AGILITY':
         _agiAdded++;
         break;
       case 'INT':
+      case 'INTELLIGENCE':
         _intAdded++;
         break;
     }
     _availableStatPoints--;
+    notifyListeners();
+  }
+
+  void addStatPoint(String stat) {
+    increaseAttribute(stat);
+  }
+
+  void removeStatPoint(String stat) {
+    switch (stat.toUpperCase()) {
+      case 'STR':
+      case 'STRENGTH':
+        if (_strAdded > 0) {
+          _strAdded--;
+          _availableStatPoints++;
+        }
+        break;
+      case 'VIT':
+      case 'VITALITY':
+        if (_vitAdded > 0) {
+          _vitAdded--;
+          _availableStatPoints++;
+        }
+        break;
+      case 'AGI':
+      case 'AGILITY':
+        if (_agiAdded > 0) {
+          _agiAdded--;
+          _availableStatPoints++;
+        }
+        break;
+      case 'INT':
+      case 'INTELLIGENCE':
+        if (_intAdded > 0) {
+          _intAdded--;
+          _availableStatPoints++;
+        }
+        break;
+    }
     notifyListeners();
   }
 
@@ -467,6 +530,15 @@ class PlayerDataManager with ChangeNotifier {
     notifyListeners();
   }
 
+  void cancelStats() {
+    _availableStatPoints += (_strAdded + _vitAdded + _agiAdded + _intAdded);
+    _strAdded = 0;
+    _vitAdded = 0;
+    _agiAdded = 0;
+    _intAdded = 0;
+    notifyListeners();
+  }
+
   void purchaseItem(
     String id,
     String category,
@@ -475,7 +547,9 @@ class PlayerDataManager with ChangeNotifier {
   ) {
     if (_manaCrystals >= price && !_ownedItemIds.contains(id)) {
       _manaCrystals -= price;
-      if (category != 'consumable') _ownedItemIds.add(id);
+      if (category != 'consumable') {
+        _ownedItemIds.add(id);
+      }
       if (id == 'full_recovery_pouch') {
         restoreHp(_maxHp);
         _mp = _maxMp;
@@ -574,15 +648,17 @@ class PlayerDataManager with ChangeNotifier {
 
   Color _getJobColor(int level) {
     if (level < 40) return const Color(0xFF00E5FF);
-    if (level <= 44) return const Color(0xFF0097A7);
+    // Necromancer and beyond are Purple
     return const Color(0xFF9C27B0);
   }
 
   String _getJobDescription(int level) {
-    if (level == 40)
+    if (level == 40) {
       return 'The dead shall serve you. You have unlocked the Necromancer class.';
-    if (level == 45)
+    }
+    if (level == 45) {
       return 'You have ascended as the King of Shadows. Arise and lead your army.';
+    }
     return '';
   }
 
@@ -590,7 +666,17 @@ class PlayerDataManager with ChangeNotifier {
     if (level <= 10) return 'E-Rank Newcomer';
     if (level <= 25) return 'D-Rank Hunter';
     if (level <= 40) return 'C-Rank Hunter';
-    return 'S-Rank Hunter';
+    if (level <= 64) return 'S-Rank Hunter';
+    if (level <= 74) return 'SS-Rank Hunter';
+    if (level <= 79) return 'SSS-Rank Hunter';
+    return 'National Level Hunter';
+  }
+
+  String get rankDescription {
+    if (_level >= 80) {
+      return 'WARNING: A human with power rivaling the Rulers has appeared. You have attained National Level status.';
+    }
+    return 'You have evolved into a\n$_rank';
   }
 
   void dismissLevelUp() {
