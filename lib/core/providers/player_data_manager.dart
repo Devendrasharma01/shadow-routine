@@ -664,16 +664,18 @@ class PlayerDataManager with ChangeNotifier {
 
   String _getRankName(int level) {
     if (level <= 10) return 'E-Rank Newcomer';
-    if (level <= 25) return 'D-Rank Hunter';
-    if (level <= 40) return 'C-Rank Hunter';
-    if (level <= 64) return 'S-Rank Hunter';
-    if (level <= 74) return 'SS-Rank Hunter';
-    if (level <= 79) return 'SSS-Rank Hunter';
+    if (level <= 20) return 'D-Rank Hunter';
+    if (level <= 35) return 'C-Rank Hunter';
+    if (level <= 50) return 'B-Rank Hunter';
+    if (level <= 65) return 'A-Rank Hunter';
+    if (level <= 80) return 'S-Rank Hunter';
+    if (level <= 100) return 'SS-Rank Hunter';
+    if (level <= 125) return 'SSS-Rank Hunter';
     return 'National Level Hunter';
   }
 
   String get rankDescription {
-    if (_level >= 80) {
+    if (_level >= 126) {
       return 'WARNING: A human with power rivaling the Rulers has appeared. You have attained National Level status.';
     }
     return 'You have evolved into a\n$_rank';
