@@ -1,4 +1,5 @@
 import 'dart:ui';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../data/shop_item.dart';
@@ -132,11 +133,23 @@ class ItemDetailsModal extends StatelessWidget {
                                 ),
                               ],
                             ),
-                            child: Icon(
-                              _getCategoryIcon(item.category),
-                              color: item.rarityColor,
-                              size: 56,
-                            ),
+                            child: item.imageUrl.isNotEmpty
+                                ? Transform.rotate(
+                                    angle: item.id == 'vulcans_rage'
+                                        ? math.pi
+                                        : 0,
+                                    child: Image.asset(
+                                      item.imageUrl,
+                                      width: 80,
+                                      height: 80,
+                                      fit: BoxFit.contain,
+                                    ),
+                                  )
+                                : Icon(
+                                    _getCategoryIcon(item.category),
+                                    color: item.rarityColor,
+                                    size: 56,
+                                  ),
                           ),
 
                           const SizedBox(height: 24),

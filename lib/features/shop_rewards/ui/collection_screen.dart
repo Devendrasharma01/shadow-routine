@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/providers/player_data_manager.dart';
@@ -334,15 +335,18 @@ class _CollectionScreenState extends State<CollectionScreen> {
                       Padding(
                         padding: const EdgeInsets.all(8.0),
                         child: item.imageUrl.isNotEmpty
-                            ? Image.asset(
-                                item.imageUrl,
-                                fit: BoxFit.contain,
-                                errorBuilder: (context, error, stackTrace) =>
-                                    Icon(
-                                      _getCategoryIcon(item.category),
-                                      color: item.rarityColor,
-                                      size: 80,
-                                    ),
+                            ? Transform.rotate(
+                                angle: item.id == 'vulcans_rage' ? math.pi : 0,
+                                child: Image.asset(
+                                  item.imageUrl,
+                                  fit: BoxFit.contain,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      Icon(
+                                        _getCategoryIcon(item.category),
+                                        color: item.rarityColor,
+                                        size: 80,
+                                      ),
+                                ),
                               )
                             : Icon(
                                 _getCategoryIcon(item.category),
@@ -439,15 +443,20 @@ class _CollectionScreenState extends State<CollectionScreen> {
                         Padding(
                           padding: const EdgeInsets.all(12.0),
                           child: item.imageUrl.isNotEmpty
-                              ? Image.asset(
-                                  item.imageUrl,
-                                  fit: BoxFit.contain,
-                                  errorBuilder: (context, error, stackTrace) =>
-                                      Icon(
-                                        _getCategoryIcon(item.category),
-                                        color: item.rarityColor,
-                                        size: 30,
-                                      ),
+                              ? Transform.rotate(
+                                  angle: item.id == 'vulcans_rage'
+                                      ? math.pi
+                                      : 0,
+                                  child: Image.asset(
+                                    item.imageUrl,
+                                    fit: BoxFit.contain,
+                                    errorBuilder:
+                                        (context, error, stackTrace) => Icon(
+                                          _getCategoryIcon(item.category),
+                                          color: item.rarityColor,
+                                          size: 30,
+                                        ),
+                                  ),
                                 )
                               : Icon(
                                   _getCategoryIcon(item.category),

@@ -1,4 +1,5 @@
 import 'dart:ui';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/mana_crystal_icon.dart';
@@ -96,15 +97,20 @@ class PremiumShopCard extends StatelessWidget {
                             8.0,
                           ), // Reduced padding to make image larger
                           child: item.imageUrl.isNotEmpty
-                              ? Image.asset(
-                                  item.imageUrl,
-                                  fit: BoxFit.contain,
-                                  errorBuilder: (context, error, stackTrace) =>
-                                      Icon(
-                                        Icons.broken_image,
-                                        color: item.rarityColor,
-                                        size: 80,
-                                      ),
+                              ? Transform.rotate(
+                                  angle: item.id == 'vulcans_rage'
+                                      ? math.pi
+                                      : 0,
+                                  child: Image.asset(
+                                    item.imageUrl,
+                                    fit: BoxFit.contain,
+                                    errorBuilder:
+                                        (context, error, stackTrace) => Icon(
+                                          Icons.broken_image,
+                                          color: item.rarityColor,
+                                          size: 80,
+                                        ),
+                                  ),
                                 )
                               : Icon(
                                   _getCategoryIcon(item.category),
