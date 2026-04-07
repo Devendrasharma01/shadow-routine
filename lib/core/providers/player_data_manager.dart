@@ -179,7 +179,8 @@ class PlayerDataManager with ChangeNotifier {
       _level = prefs.getInt('player_level') ?? 1;
       _manaCrystals = prefs.getInt('player_mana_crystals') ?? 12500;
 
-      _maxXp = 150 * pow(1.2, _level - 1).toDouble();
+      // Updated XP Cap Calculation
+      _maxXp = (_level * 100) * 1.5;
       _currentXp = prefs.getDouble('player_xp') ?? 0.0;
 
       _strBase = prefs.getInt('player_str') ?? 18;
@@ -278,6 +279,7 @@ class PlayerDataManager with ChangeNotifier {
   void _recalculateStats() {
     _maxHp = 50 + (_level * 13.05);
     _maxMp = 100 + (_level * 15.0);
+    _maxXp = (_level * 100) * 1.5; // Dynamic XP Cap Formula
     if (_hp == -1.0) {
       _hp = _maxHp;
     }
@@ -381,11 +383,12 @@ class PlayerDataManager with ChangeNotifier {
     bool leveledUp = false;
     String oldRank = _rank;
 
+    // --- Dynamic Leveling Logic with XP Carry-Over ---
     while (_currentXp >= _maxXp) {
+      _currentXp -= _maxXp;
       _level++;
       leveledUp = true;
-      _currentXp -= _maxXp;
-      _maxXp = 150 * pow(1.2, _level - 1).toDouble();
+      _maxXp = (_level * 100) * 1.5; // Recalculate cap for the next level
       _availableStatPoints += 5;
       _showLevelUpOverlay = true;
     }
