@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -8,6 +7,7 @@ import '../../../core/widgets/mana_crystal_icon.dart';
 import '../data/shop_item.dart';
 import '../data/shop_repository.dart';
 import 'item_details_modal.dart';
+import 'premium_shop_card.dart';
 
 class ShopScreen extends StatefulWidget {
   const ShopScreen({super.key});
@@ -30,7 +30,7 @@ class _ShopScreenState extends State<ShopScreen> {
       context: context,
       barrierDismissible: true,
       barrierLabel: 'Item Details',
-      barrierColor: Colors.black.withValues(alpha: 0.75),
+      barrierColor: Colors.black.withAlpha(191),
       transitionDuration: const Duration(milliseconds: 300),
       pageBuilder: (context, anim1, anim2) {
         return ItemDetailsModal(
@@ -103,7 +103,13 @@ class _ShopScreenState extends State<ShopScreen> {
                     ),
                     itemCount: filteredItems.length,
                     itemBuilder: (context, index) {
-                      return _buildItemCard(filteredItems[index], playerData);
+                      final item = filteredItems[index];
+                      return PremiumShopCard(
+                        item: item,
+                        playerData: playerData,
+                        onTap: () =>
+                            _showItemDetails(context, item, playerData),
+                      );
                     },
                   ),
                 ),
@@ -122,7 +128,6 @@ class _ShopScreenState extends State<ShopScreen> {
       (Match m) => "${m[1]},",
     );
 
-    // Responsive Font Size: decrease if MC value is more than 7 digits
     final double mcFontSize = manaCrystals.toString().length > 7 ? 13 : 16;
 
     return Padding(
@@ -130,7 +135,6 @@ class _ShopScreenState extends State<ShopScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // Header Layout Refactor: SYSTEM SHOP Text with priority and auto-scaling
           Expanded(
             flex: 3,
             child: Align(
@@ -151,7 +155,6 @@ class _ShopScreenState extends State<ShopScreen> {
             ),
           ),
           const SizedBox(width: 16),
-          // Mana Crystal Counter with Flexible constraint and auto-scaling
           Flexible(
             flex: 2,
             child: Container(
@@ -231,201 +234,6 @@ class _ShopScreenState extends State<ShopScreen> {
         }).toList(),
       ),
     );
-  }
-
-  Widget _buildItemCard(ShopItem item, PlayerDataManager playerData) {
-    final isOwned = playerData.isItemOwned(item.id);
-    final canAfford = playerData.canAfford(item.price);
-    final isLocked = item.minLevel != null && playerData.level < item.minLevel!;
-    const neonBlue = Color(0xFF00E5FF);
-
-    return GestureDetector(
-      onTap: () => _showItemDetails(context, item, playerData),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 20),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(15),
-          boxShadow: [
-            BoxShadow(
-              color: item.rarityColor.withAlpha(25),
-              blurRadius: 10,
-              spreadRadius: 2,
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(15),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white.withAlpha(12),
-                borderRadius: BorderRadius.circular(15),
-                border: Border.all(color: Colors.white.withAlpha(25)),
-              ),
-              child: Row(
-                children: [
-                  // Item Image Placeholder with Glow
-                  Container(
-                    width: 80,
-                    height: 80,
-                    decoration: BoxDecoration(
-                      color: AppColors.cardBg,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: item.rarityColor.withAlpha(127),
-                        width: 2,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: item.rarityColor.withAlpha(76),
-                          blurRadius: 8,
-                          spreadRadius: 1,
-                        ),
-                      ],
-                    ),
-                    child: Center(
-                      child: Icon(
-                        _getCategoryIcon(item.category),
-                        color: item.rarityColor,
-                        size: 40,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  // Item Details
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item.name,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        if (item.stats.isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 4),
-                            child: Text(
-                              item.stats.entries
-                                  .map((e) => '${e.key} +${e.value}')
-                                  .join(', '),
-                              style: const TextStyle(
-                                color: AppColors.cyan,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        const SizedBox(height: 4),
-                        Text(
-                          item.description,
-                          style: const TextStyle(
-                            color: Colors.white60,
-                            fontSize: 12,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 10),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              '${item.price.toString().replaceAllMapped(RegExp(r"(\d{1,3})(?=(\d{3})+(?!\d))"), (Match m) => "${m[1]},")} MC',
-                              style: const TextStyle(
-                                color: neonBlue,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16,
-                                shadows: [
-                                  Shadow(color: neonBlue, blurRadius: 5),
-                                ],
-                              ),
-                            ),
-                            _buildPurchaseButton(
-                              item,
-                              isOwned,
-                              canAfford,
-                              isLocked,
-                              playerData,
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPurchaseButton(
-    ShopItem item,
-    bool isOwned,
-    bool canAfford,
-    bool isLocked,
-    PlayerDataManager playerData,
-  ) {
-    String label = 'PURCHASE';
-    Color btnColor = const Color(0xFF00E5FF);
-    IconData? icon;
-
-    if (isOwned) {
-      label = 'OWNED';
-      btnColor = Colors.grey;
-    } else if (isLocked) {
-      label = 'LOCKED';
-      btnColor = Colors.redAccent;
-      icon = Icons.lock;
-    } else if (!canAfford) {
-      btnColor = Colors.white24;
-    }
-
-    return ElevatedButton(
-      onPressed: (isOwned || isLocked || !canAfford)
-          ? null
-          : () => _showItemDetails(context, item, playerData),
-      style: ElevatedButton.styleFrom(
-        backgroundColor: btnColor,
-        foregroundColor: Colors.black,
-        disabledBackgroundColor: btnColor.withAlpha(76),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
-        minimumSize: const Size(100, 36),
-        shadowColor: btnColor,
-        elevation: isOwned || isLocked || !canAfford ? 0 : 8,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 16, color: Colors.white70),
-            const SizedBox(width: 4),
-          ],
-          Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
-        ],
-      ),
-    );
-  }
-
-  IconData _getCategoryIcon(ItemCategory category) {
-    switch (category) {
-      case ItemCategory.weapon:
-        return Icons.colorize; // Representing a dagger/sword
-      case ItemCategory.armor:
-        return Icons.shield;
-      case ItemCategory.skill:
-        return Icons.auto_fix_high;
-      case ItemCategory.consumable:
-        return Icons.local_pharmacy;
-    }
   }
 }
 

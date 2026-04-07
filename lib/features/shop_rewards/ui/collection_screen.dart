@@ -1,4 +1,4 @@
-import 'dart:ui';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/providers/player_data_manager.dart';
@@ -36,7 +36,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
             Expanded(
               child: ownedItems.isEmpty
                   ? _buildEmptyState()
-                  : _buildCollectionGrid(ownedItems, playerData),
+                  : _buildMixedCollection(ownedItems, playerData),
             ),
           ],
         ),
@@ -169,7 +169,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
             Icon(
               Icons.inventory_2_outlined,
               size: 80,
-              color: AppColors.cyan.withValues(alpha: 0.2),
+              color: AppColors.cyan.withAlpha(51),
             ),
             const SizedBox(height: 20),
             Text(
@@ -188,26 +188,230 @@ class _CollectionScreenState extends State<CollectionScreen> {
     );
   }
 
-  Widget _buildCollectionGrid(
-    List<ShopItem> items,
+  Widget _buildMixedCollection(
+    List<ShopItem> allItems,
     PlayerDataManager playerData,
   ) {
-    return GridView.builder(
-      padding: const EdgeInsets.all(16),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        crossAxisSpacing: 16,
-        mainAxisSpacing: 16,
-        childAspectRatio: 0.75,
+    // Separate Legendary items for List view
+    final legendaryItems = allItems
+        .where((i) => i.rarity == ItemRarity.legendary)
+        .toList();
+    // Others for Grid view
+    final otherItems = allItems
+        .where((i) => i.rarity != ItemRarity.legendary)
+        .toList();
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: CustomScrollView(
+        slivers: [
+          if (legendaryItems.isNotEmpty) ...[
+            const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.only(bottom: 15, left: 4),
+                child: Text(
+                  'LEGENDARY GEAR',
+                  style: TextStyle(
+                    color: AppColors.gold,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 2,
+                  ),
+                ),
+              ),
+            ),
+            SliverList(
+              delegate: SliverChildBuilderDelegate(
+                (context, index) =>
+                    _buildInventoryListItem(legendaryItems[index], playerData),
+                childCount: legendaryItems.length,
+              ),
+            ),
+            const SliverToBoxAdapter(child: SizedBox(height: 20)),
+          ],
+          if (otherItems.isNotEmpty) ...[
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 15, left: 4),
+                child: Text(
+                  'STANDARD EQUIPMENT',
+                  style: TextStyle(
+                    color: AppColors.cyan.withAlpha(200),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 2,
+                  ),
+                ),
+              ),
+            ),
+            SliverGrid(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                childAspectRatio: 0.75,
+              ),
+              delegate: SliverChildBuilderDelegate(
+                (context, index) =>
+                    _buildInventoryGridItem(otherItems[index], playerData),
+                childCount: otherItems.length,
+              ),
+            ),
+          ],
+        ],
       ),
-      itemCount: items.length,
-      itemBuilder: (context, index) {
-        return _buildInventoryItem(items[index], playerData);
-      },
     );
   }
 
-  Widget _buildInventoryItem(ShopItem item, PlayerDataManager playerData) {
+  Widget _buildInventoryListItem(ShopItem item, PlayerDataManager playerData) {
+    final isEquipped = playerData.isEquipped(item.id);
+    final canEquip =
+        item.category == ItemCategory.weapon ||
+        item.category == ItemCategory.armor;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 20),
+      decoration: BoxDecoration(
+        color: AppColors.cardBg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: isEquipped ? AppColors.cyan : item.rarityColor.withAlpha(150),
+          width: isEquipped ? 2 : 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: isEquipped
+                ? AppColors.cyan.withAlpha(50)
+                : item.rarityColor.withAlpha(30),
+            blurRadius: 15,
+            spreadRadius: 2,
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Stack(
+            children: [
+              Container(
+                height: 180,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: Colors.black,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(11),
+                  ),
+                  gradient: RadialGradient(
+                    colors: [
+                      AppColors.purple.withAlpha(50),
+                      Colors.transparent,
+                    ],
+                    radius: 0.8,
+                  ),
+                ),
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(11),
+                  ),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      ...List.generate(15, (index) {
+                        final double top = (index * 17) % 180;
+                        final double left = (index * 31) % 400;
+                        return Positioned(
+                          top: top,
+                          left: left,
+                          child: Container(
+                            width: 2,
+                            height: 2,
+                            decoration: BoxDecoration(
+                              color: AppColors.purple.withAlpha(100),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        );
+                      }),
+                      Padding(
+                        padding: const EdgeInsets.all(8.0),
+                        child: item.imageUrl.isNotEmpty
+                            ? Transform.rotate(
+                                angle: item.id == 'vulcans_rage' ? math.pi : 0,
+                                child: Image.asset(
+                                  item.imageUrl,
+                                  fit: BoxFit.contain,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      Icon(
+                                        _getCategoryIcon(item.category),
+                                        color: item.rarityColor,
+                                        size: 80,
+                                      ),
+                                ),
+                              )
+                            : Icon(
+                                _getCategoryIcon(item.category),
+                                color: item.rarityColor,
+                                size: 100,
+                              ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(top: 12, right: 12, child: _buildRarityBadge(item)),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.name.toUpperCase(),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                if (item.stats.isNotEmpty)
+                  Text(
+                    item.stats.entries
+                        .map((e) => '${e.key} +${e.value}')
+                        .join(' | '),
+                    style: const TextStyle(
+                      color: AppColors.purple,
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      shadows: [Shadow(color: AppColors.purple, blurRadius: 8)],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: Colors.white.withAlpha(5),
+              borderRadius: const BorderRadius.vertical(
+                bottom: Radius.circular(12),
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                if (canEquip) _buildEquipButton(item, isEquipped, playerData),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInventoryGridItem(ShopItem item, PlayerDataManager playerData) {
     final isEquipped = playerData.isEquipped(item.id);
     final canEquip =
         item.category == ItemCategory.weapon ||
@@ -216,110 +420,191 @@ class _CollectionScreenState extends State<CollectionScreen> {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.cardBg,
-        borderRadius: BorderRadius.circular(15),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: isEquipped ? AppColors.cyan : item.rarityColor.withAlpha(76),
+          color: isEquipped ? AppColors.cyan : item.rarityColor.withAlpha(80),
           width: isEquipped ? 2 : 1,
         ),
-        boxShadow: [
-          if (isEquipped)
-            BoxShadow(
-              color: AppColors.cyan.withAlpha(51),
-              blurRadius: 10,
-              spreadRadius: 2,
-            ),
-        ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(15),
+        borderRadius: BorderRadius.circular(11),
         child: Stack(
           children: [
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: Center(
-                      child: Icon(
-                        _getCategoryIcon(item.category),
-                        color: item.rarityColor,
-                        size: 48,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    item.name.toUpperCase(),
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  if (item.stats.isNotEmpty)
-                    Text(
-                      item.stats.entries
-                          .map((e) => '${e.key} +${e.value}')
-                          .join(', '),
-                      style: const TextStyle(
-                        color: AppColors.cyan,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  const SizedBox(height: 10),
-                  if (canEquip)
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: () => playerData.toggleEquip(item.id),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: isEquipped
-                              ? AppColors.cyan.withAlpha(51)
-                              : Colors.transparent,
-                          foregroundColor: isEquipped
-                              ? AppColors.cyan
-                              : Colors.white70,
-                          side: BorderSide(
-                            color: isEquipped ? AppColors.cyan : Colors.white24,
-                          ),
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(5),
-                          ),
-                          elevation: 0,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Container(
+                    width: double.infinity,
+                    color: Colors.black45,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.all(12.0),
+                          child: item.imageUrl.isNotEmpty
+                              ? Transform.rotate(
+                                  angle: item.id == 'vulcans_rage'
+                                      ? math.pi
+                                      : 0,
+                                  child: Image.asset(
+                                    item.imageUrl,
+                                    fit: BoxFit.contain,
+                                    errorBuilder:
+                                        (context, error, stackTrace) => Icon(
+                                          _getCategoryIcon(item.category),
+                                          color: item.rarityColor,
+                                          size: 30,
+                                        ),
+                                  ),
+                                )
+                              : Icon(
+                                  _getCategoryIcon(item.category),
+                                  color: item.rarityColor,
+                                  size: 40,
+                                ),
                         ),
-                        child: Text(
-                          isEquipped ? 'UNEQUIP' : 'EQUIP',
-                          style: const TextStyle(
+                      ],
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(10.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.name.toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      if (item.stats.isNotEmpty)
+                        Text(
+                          item.stats.entries
+                              .map((e) => '${e.key} +${e.value}')
+                              .take(1)
+                              .join(''),
+                          style: TextStyle(
+                            color: item.rarityColor,
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            if (isEquipped)
-              Positioned(
-                top: 8,
-                right: 8,
-                child: Container(
-                  padding: const EdgeInsets.all(2),
-                  decoration: const BoxDecoration(
-                    color: AppColors.cyan,
-                    shape: BoxShape.circle,
+                      const SizedBox(height: 8),
+                      if (canEquip)
+                        SizedBox(
+                          width: double.infinity,
+                          height: 30,
+                          child: _buildEquipButton(
+                            item,
+                            isEquipped,
+                            playerData,
+                            isSmall: true,
+                          ),
+                        ),
+                    ],
                   ),
-                  child: const Icon(Icons.check, color: Colors.black, size: 12),
+                ),
+              ],
+            ),
+            Positioned(
+              top: 4,
+              right: 4,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                decoration: BoxDecoration(
+                  color: Colors.black87,
+                  borderRadius: BorderRadius.circular(3),
+                  border: Border.all(color: item.rarityColor, width: 0.5),
+                ),
+                child: Text(
+                  item.rarity.name.toUpperCase(),
+                  style: TextStyle(
+                    color: item.rarityColor,
+                    fontSize: 7,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
+            ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRarityBadge(ShopItem item) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.black.withAlpha(200),
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: item.rarityColor, width: 1.5),
+        boxShadow: [
+          BoxShadow(color: item.rarityColor.withAlpha(100), blurRadius: 5),
+        ],
+      ),
+      child: Text(
+        item.rarity.name.toUpperCase(),
+        style: TextStyle(
+          color: item.rarityColor,
+          fontSize: 10,
+          fontWeight: FontWeight.bold,
+          letterSpacing: 1,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEquipButton(
+    ShopItem item,
+    bool isEquipped,
+    PlayerDataManager playerData, {
+    bool isSmall = false,
+  }) {
+    return GestureDetector(
+      onTap: () => playerData.toggleEquip(item.id),
+      child: Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: isSmall ? 8 : 24,
+          vertical: isSmall ? 4 : 10,
+        ),
+        decoration: BoxDecoration(
+          gradient: isEquipped
+              ? null
+              : const LinearGradient(
+                  colors: [AppColors.cyan, Color(0xFF0088AA)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+          color: isEquipped ? Colors.white.withAlpha(20) : null,
+          borderRadius: BorderRadius.circular(4),
+          border: isEquipped ? Border.all(color: Colors.white38) : null,
+          boxShadow: [
+            if (!isEquipped)
+              BoxShadow(
+                color: AppColors.cyan.withAlpha(100),
+                blurRadius: 10,
+                offset: const Offset(0, 2),
+              ),
+          ],
+        ),
+        child: Center(
+          child: Text(
+            isEquipped ? 'EQUIPPED' : 'EQUIP',
+            style: TextStyle(
+              color: isEquipped ? Colors.white70 : Colors.black,
+              fontWeight: FontWeight.w900,
+              fontSize: isSmall ? 9 : 12,
+              letterSpacing: isSmall ? 0.5 : 1,
+            ),
+          ),
         ),
       ),
     );

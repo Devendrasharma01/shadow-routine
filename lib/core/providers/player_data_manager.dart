@@ -28,6 +28,83 @@ class PlayerDataManager with ChangeNotifier {
   double _mp = -1.0;
   double _maxMp = 100.0;
 
+  // --- Independent Recovery Map ---
+  final Map<String, double> recoveryRates = {
+    'Meat': 0.50,
+    'Fruits': 0.30,
+    'Vegetables': 0.20,
+    'Fast Food': 0.05,
+  };
+
+  bool _isHpRecovering = false;
+  bool get isHpRecovering => _isHpRecovering;
+
+  void applyInstantRecovery(String category) {
+    if (recoveryRates.containsKey(category)) {
+      final multiplier = recoveryRates[category]!;
+      _hp = (_hp + (_maxHp * multiplier)).clamp(0.0, _maxHp);
+      _isHpExhausted = _hp <= 0;
+
+      // Trigger animation flag
+      _isHpRecovering = true;
+      notifyListeners();
+
+      // Reset animation flag after a delay
+      Timer(const Duration(seconds: 2), () {
+        _isHpRecovering = false;
+        notifyListeners();
+      });
+
+      _saveData();
+    }
+  }
+
+  // Legacy support for food items
+  final Map<String, int> foodValues = {
+    'Meat': 50,
+    'Potion': 100,
+    'Apple': 10,
+    'Bread': 20,
+    'Red Potion': 150,
+  };
+
+  final List<String> _foodCollection = [
+    'Meat',
+    'Bread',
+    'Apple',
+    'Potion',
+    'Red Potion',
+  ];
+
+  bool recoverHpWithFood(String foodName) {
+    final normalizedFood = foodName.trim();
+    String? matchedKey;
+
+    for (var key in foodValues.keys) {
+      if (key.toLowerCase() == normalizedFood.toLowerCase()) {
+        matchedKey = key;
+        break;
+      }
+    }
+
+    if (matchedKey != null && _foodCollection.contains(matchedKey)) {
+      _hp = (_hp + foodValues[matchedKey]!).clamp(0.0, _maxHp);
+      _isHpExhausted = _hp <= 0;
+
+      _isHpRecovering = true;
+      notifyListeners();
+
+      Timer(const Duration(seconds: 2), () {
+        _isHpRecovering = false;
+        notifyListeners();
+      });
+
+      _saveData();
+      return true;
+    }
+    return false;
+  }
+
   // --- Level Up Stats tracking for Overlay ---
   int _prevLevel = 1;
   double _prevMaxHp = 50.0;
@@ -143,7 +220,7 @@ class PlayerDataManager with ChangeNotifier {
       await prefs.setDouble('player_xp', _currentXp);
       await prefs.setInt('player_str', _strBase);
       await prefs.setInt('player_vit', _vitBase);
-      await prefs.setInt('player_agi', _agilityBase);
+      await prefs.setInt('player_agility', _agilityBase);
       await prefs.setInt('player_int', _intBase);
       await prefs.setInt('player_stat_points', _availableStatPoints);
       await prefs.setInt('player_mana_crystals', _manaCrystals);
