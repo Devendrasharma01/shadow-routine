@@ -1,7 +1,7 @@
 import 'shop_item.dart';
 
 class ShopRepository {
-  static final List<ShopItem> items = [
+  static List<ShopItem> get items => [
     // --- WEAPONS ---
     ShopItem(
       id: 'kim_sangshik_dagger',
@@ -11,7 +11,7 @@ class ShopRepository {
       rarity: ItemRarity.rare,
       price: 1000,
       stats: {'STR': 10},
-      imageUrl: 'assets/images/weapons/kim_sangshik\'s_steel_dagger.png',
+      imageUrl: "assets/images/weapons/kim_sangshik's_steel_dagger.png",
       minLevel: 1,
     ),
     ShopItem(
@@ -33,7 +33,7 @@ class ShopRepository {
       rarity: ItemRarity.rare,
       price: 10000,
       stats: {'STR': 100},
-      imageUrl: 'assets/images/weapons/kasaka\'s_poison_fang.png',
+      imageUrl: "assets/images/weapons/kasaka's_poison_fang.png",
       minLevel: 5,
     ),
     ShopItem(
@@ -65,7 +65,7 @@ class ShopRepository {
       rarity: ItemRarity.epic,
       price: 50000,
       stats: {'STR': 500},
-      imageUrl: 'assets/images/weapons/knight_killer_dagger.png',
+      imageUrl: "assets/images/weapons/knight_killer_dagger.png",
       minLevel: 15,
     ),
     ShopItem(
@@ -87,7 +87,7 @@ class ShopRepository {
       rarity: ItemRarity.epic,
       price: 150000,
       stats: {'AGI': 20},
-      imageUrl: 'assets/images/weapons/baruka\'s_dagger.png',
+      imageUrl: "assets/images/weapons/baruka's_dagger.png",
       minLevel: 25,
     ),
     ShopItem(
@@ -161,7 +161,7 @@ class ShopRepository {
       rarity: ItemRarity.legendary,
       price: 500000,
       stats: {'STR': 2000},
-      imageUrl: 'assets/images/weapons/Devil_king\'s_dagger.png',
+      imageUrl: "assets/images/weapons/Devil_king's_dagger.png",
       minLevel: 40,
     ),
     ShopItem(
@@ -172,7 +172,7 @@ class ShopRepository {
       rarity: ItemRarity.legendary,
       price: 1200000,
       stats: {'STR': 6000, 'AGI': 3000},
-      imageUrl: 'assets/images/weapons/goto_ryuji\'s_katana.png',
+      imageUrl: "assets/images/weapons/goto_ryuji's_katana.png",
       minLevel: 55,
     ),
     ShopItem(
@@ -183,7 +183,7 @@ class ShopRepository {
       rarity: ItemRarity.legendary,
       price: 900000,
       stats: {'STR': 4000, 'AGI': 2000},
-      imageUrl: 'assets/images/weapons/cha_hae_in\'s_named.png',
+      imageUrl: "assets/images/weapons/cha_hae_in's_named.png",
       minLevel: 50,
     ),
     ShopItem(
@@ -194,7 +194,7 @@ class ShopRepository {
       rarity: ItemRarity.legendary,
       price: 850000,
       stats: {'STR': 5000, 'AGI': 1000},
-      imageUrl: 'assets/images/weapons/natural_claws_(baek_Yoonho).png',
+      imageUrl: "assets/images/weapons/natural_claws_(baek_Yoonho).png",
       minLevel: 50,
     ),
     ShopItem(
@@ -205,7 +205,7 @@ class ShopRepository {
       rarity: ItemRarity.legendary,
       price: 800000,
       stats: {'INT': 5000},
-      imageUrl: 'assets/images/weapons/choi_jong_in\'s_staff.png',
+      imageUrl: "assets/images/weapons/choi_jong_in's_staff.png",
       minLevel: 50,
     ),
     ShopItem(
@@ -216,7 +216,7 @@ class ShopRepository {
       rarity: ItemRarity.legendary,
       price: 4000000,
       stats: {'STR': 8000, 'VIT': 2000},
-      imageUrl: 'assets/images/weapons/powerful_bracers _(Thomas_andre).png',
+      imageUrl: "assets/images/weapons/powerful_bracers _(Thomas_andre).png",
       minLevel: 70,
     ),
     ShopItem(
@@ -228,7 +228,7 @@ class ShopRepository {
       rarity: ItemRarity.legendary,
       price: 5000000,
       stats: {'STR': 10000},
-      imageUrl: 'assets/images/weapons/kamish\'s_wrath.png',
+      imageUrl: "assets/images/weapons/kamish's_wrath.png",
       minLevel: 80,
     ),
 
