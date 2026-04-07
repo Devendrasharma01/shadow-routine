@@ -928,6 +928,15 @@ class _DashboardOverlays extends StatelessWidget {
                 accentColor: const Color(0xFFFF4B4B),
                 onConfirm: () => manager.dismissInsufficientPoints(),
               ),
+            if (manager.showPointsExhaustedOverlay)
+              SystemOverlay(
+                title: '[ SYSTEM WARNING ]',
+                message:
+                    'All available Stat Points have been distributed. Save changes to finalize your evolution.',
+                buttonLabel: 'UNDERSTOOD',
+                accentColor: const Color(0xFFFFD700),
+                onConfirm: () => manager.dismissPointsExhausted(),
+              ),
           ],
         );
       },

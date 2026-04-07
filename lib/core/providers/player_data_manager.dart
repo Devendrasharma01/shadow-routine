@@ -19,7 +19,7 @@ class PlayerDataManager with ChangeNotifier {
   double _maxXp = 150;
 
   // --- Rank System ---
-  String _rank = 'E-Rank Newcomer';
+  String _rank = 'E-Rank';
   bool _showRankUpOverlay = false;
 
   // --- HP/MP System ---
@@ -115,9 +115,9 @@ class PlayerDataManager with ChangeNotifier {
 
   // --- Job Change Logic ---
   bool _showJobChangeOverlay = false;
-  String _pendingJobTitle = '';
-  Color _pendingJobColor = Colors.white;
-  String _pendingJobDescription = '';
+  final String _pendingJobTitle = '';
+  final Color _pendingJobColor = Colors.white;
+  final String _pendingJobDescription = '';
 
   // Persistent Flags for One-Time Notifications
   bool _hasReachedNecromancer = false;
@@ -136,6 +136,7 @@ class PlayerDataManager with ChangeNotifier {
   int _intAdded = 0;
 
   bool _showInsufficientPointsOverlay = false;
+  bool _showPointsExhaustedOverlay = false;
 
   // --- Inventory & Shop Logic ---
   final List<String> _ownedItemIds = [];
@@ -376,14 +377,29 @@ class PlayerDataManager with ChangeNotifier {
     _currentXp += xpReward;
     _prevLevel = _level;
     _prevMaxHp = _maxHp;
+
+    bool leveledUp = false;
+    String oldRank = _rank;
+
     while (_currentXp >= _maxXp) {
       _level++;
+      leveledUp = true;
       _currentXp -= _maxXp;
       _maxXp = 150 * pow(1.2, _level - 1).toDouble();
       _availableStatPoints += 5;
       _showLevelUpOverlay = true;
     }
+
     _recalculateStats();
+    if (leveledUp) {
+      _hp = _maxHp;
+      _mp = _maxMp;
+      _rank = _getRankName(_level);
+      if (_rank != oldRank) {
+        _showRankUpOverlay = true;
+      }
+    }
+
     _saveData();
     notifyListeners();
     _currentTip = _tips[Random().nextInt(_tips.length)];
@@ -427,7 +443,16 @@ class PlayerDataManager with ChangeNotifier {
     _prevMaxHp = _maxHp;
     _level++;
     _recalculateStats();
+    _hp = _maxHp;
+    _mp = _maxMp;
+    String oldRank = _rank;
+    _rank = _getRankName(_level);
+    if (_rank != oldRank) {
+      _showRankUpOverlay = true;
+    }
+    _availableStatPoints += 5;
     _showLevelUpOverlay = true;
+    _saveData();
     notifyListeners();
   }
 
@@ -464,6 +489,8 @@ class PlayerDataManager with ChangeNotifier {
 
   void increaseAttribute(String attr) {
     if (_availableStatPoints <= 0) {
+      _showInsufficientPointsOverlay = true;
+      notifyListeners();
       return;
     }
     switch (attr.toUpperCase()) {
@@ -481,15 +508,24 @@ class PlayerDataManager with ChangeNotifier {
         break;
     }
     _availableStatPoints--;
+    if (_availableStatPoints == 0) {
+      _showPointsExhaustedOverlay = true;
+    }
     notifyListeners();
   }
 
   bool get isLowHp => (_hp / _maxHp) <= 0.1;
   bool get isHpExhausted => _isHpExhausted;
   bool get showInsufficientPointsOverlay => _showInsufficientPointsOverlay;
+  bool get showPointsExhaustedOverlay => _showPointsExhaustedOverlay;
 
   void dismissInsufficientPoints() {
     _showInsufficientPointsOverlay = false;
+    notifyListeners();
+  }
+
+  void dismissPointsExhausted() {
+    _showPointsExhaustedOverlay = false;
     notifyListeners();
   }
 
@@ -530,12 +566,14 @@ class PlayerDataManager with ChangeNotifier {
   }
 
   String _getRankName(int level) {
-    if (level <= 10) return 'E-Rank';
-    if (level <= 20) return 'D-Rank';
-    if (level <= 35) return 'C-Rank';
+    if (level <= 15) return 'E-Rank';
+    if (level <= 25) return 'D-Rank';
+    if (level <= 39) return 'C-Rank';
     if (level <= 50) return 'B-Rank';
     if (level <= 65) return 'A-Rank';
-    return 'S-Rank';
+    if (level <= 80) return 'S-Rank';
+    if (level <= 125) return 'SS-Rank';
+    return 'National Level';
   }
 
   String _getJobTitle(int level) {
