@@ -23,6 +23,7 @@ class ShopRepository {
       rarity: ItemRarity.rare,
       price: 8000,
       stats: {'STR': 80},
+      imageUrl: "assets/images/weapons/wolf_slayer.png",
       minLevel: 3,
     ),
     ShopItem(
@@ -45,6 +46,7 @@ class ShopRepository {
       rarity: ItemRarity.rare,
       price: 15000,
       stats: {'STR': 150},
+      imageUrl: "assets/images/weapons/black_knight's_sward.png",
       minLevel: 8,
     ),
     ShopItem(
@@ -55,6 +57,7 @@ class ShopRepository {
       rarity: ItemRarity.rare,
       price: 18000,
       stats: {'INT': 200},
+      imageUrl: "assets/images/weapons/lich's_staff.png",
       minLevel: 10,
     ),
     ShopItem(
@@ -77,6 +80,7 @@ class ShopRepository {
       rarity: ItemRarity.epic,
       price: 120000,
       stats: {'STR': 1000, 'VIT': 200},
+      imageUrl: "assets/images/weapons/orc_loard's_broadsword.png",
       minLevel: 25,
     ),
     ShopItem(
@@ -99,6 +103,7 @@ class ShopRepository {
       rarity: ItemRarity.epic,
       price: 180000,
       stats: {'STR': 800, 'AGI': 400},
+      imageUrl: "assets/images/weapons/naga's_trident.png",
       minLevel: 28,
     ),
     ShopItem(
@@ -110,6 +115,7 @@ class ShopRepository {
       rarity: ItemRarity.epic,
       price: 200000,
       stats: {'STR': 1200},
+      imageUrl: "assets/images/weapons/vulcan's_rage.png",
       minLevel: 30,
     ),
     ShopItem(
@@ -120,6 +126,7 @@ class ShopRepository {
       rarity: ItemRarity.epic,
       price: 350000,
       stats: {'INT': 2000, 'VIT': 500},
+      imageUrl: "assets/images/weapons/sovereign's_scepter.png",
       minLevel: 35,
     ),
     ShopItem(

@@ -6,6 +6,7 @@ import '../data/dashboard_repository.dart';
 import '../../settings/logic/settings_provider.dart';
 import '../../../core/widgets/system_overlay.dart';
 import '../../../core/widgets/rank_badge.dart';
+import '../../../core/widgets/recovery_dialog.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -463,17 +464,41 @@ class _Avatar extends StatelessWidget {
 class _ProgressSection extends StatelessWidget {
   const _ProgressSection();
 
+  void _showRecoveryDialog(BuildContext context) {
+    showGeneralDialog(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Recovery',
+      transitionDuration: const Duration(milliseconds: 300),
+      pageBuilder: (context, anim1, anim2) {
+        return const RecoveryDialog();
+      },
+      transitionBuilder: (context, anim1, anim2, child) {
+        return ScaleTransition(
+          scale: anim1,
+          child: FadeTransition(opacity: anim1, child: child),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Consumer<PlayerDataManager>(
       builder: (context, manager, child) {
         return Column(
           children: [
-            _StatBar(
-              label: 'HP',
-              value: '${manager.hp.toInt()} / ${manager.maxHp.toInt()}',
-              progress: manager.hp / manager.maxHp,
-              color: const Color(0xFFFF4B6B),
+            InkWell(
+              onTap: () => _showRecoveryDialog(context),
+              splashColor: Colors.transparent,
+              highlightColor: Colors.transparent,
+              child: _StatBar(
+                label: 'HP',
+                value: '${manager.hp.toInt()} / ${manager.maxHp.toInt()}',
+                progress: manager.hp / manager.maxHp,
+                color: const Color(0xFFFF4B6B),
+                isGlowing: manager.isHpRecovering,
+              ),
             ),
             const SizedBox(height: 20),
             _StatBar(
@@ -496,12 +521,14 @@ class _StatBar extends StatelessWidget {
   final String value;
   final double progress;
   final Color color;
+  final bool isGlowing;
 
   const _StatBar({
     required this.label,
     required this.value,
     required this.progress,
     required this.color,
+    this.isGlowing = false,
   });
 
   @override
@@ -514,10 +541,13 @@ class _StatBar extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                color: color,
+                color: isGlowing ? const Color(0xFF00FF94) : color,
                 fontWeight: FontWeight.w900,
                 fontSize: 15,
                 letterSpacing: 1,
+                shadows: isGlowing
+                    ? [const Shadow(color: Color(0xFF00FF94), blurRadius: 10)]
+                    : null,
               ),
             ),
             Text(
@@ -531,23 +561,35 @@ class _StatBar extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 8),
-        Container(
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 300),
           height: 8,
           width: double.infinity,
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.05),
             borderRadius: BorderRadius.circular(4),
+            boxShadow: isGlowing
+                ? [
+                    BoxShadow(
+                      color: const Color(0xFF00FF94).withValues(alpha: 0.6),
+                      blurRadius: 15,
+                      spreadRadius: 2,
+                    ),
+                  ]
+                : null,
           ),
           child: FractionallySizedBox(
             alignment: Alignment.centerLeft,
             widthFactor: progress.clamp(0.0, 1.0),
-            child: Container(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 500),
               decoration: BoxDecoration(
-                color: color,
+                color: isGlowing ? const Color(0xFF00FF94) : color,
                 borderRadius: BorderRadius.circular(4),
                 boxShadow: [
                   BoxShadow(
-                    color: color.withValues(alpha: 0.4),
+                    color: (isGlowing ? const Color(0xFF00FF94) : color)
+                        .withValues(alpha: 0.4),
                     blurRadius: 10,
                   ),
                 ],
