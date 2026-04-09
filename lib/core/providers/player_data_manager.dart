@@ -115,9 +115,9 @@ class PlayerDataManager with ChangeNotifier {
 
   // --- Job Change Logic ---
   bool _showJobChangeOverlay = false;
-  final String _pendingJobTitle = '';
-  final Color _pendingJobColor = Colors.white;
-  final String _pendingJobDescription = '';
+  String _pendingJobTitle = '';
+  Color _pendingJobColor = Colors.white;
+  String _pendingJobDescription = '';
 
   // Persistent Flags for One-Time Notifications
   bool _hasReachedNecromancer = false;
@@ -391,6 +391,8 @@ class PlayerDataManager with ChangeNotifier {
       _maxXp = (_level * 100) * 1.5; // Recalculate cap for the next level
       _availableStatPoints += 5;
       _showLevelUpOverlay = true;
+
+      _checkJobEvolution();
     }
 
     _recalculateStats();
@@ -407,6 +409,45 @@ class PlayerDataManager with ChangeNotifier {
     notifyListeners();
     _currentTip = _tips[Random().nextInt(_tips.length)];
     return _currentTip;
+  }
+
+  void _checkJobEvolution() {
+    if (_level >= 81 && !_hasReachedMonarchOfShadows) {
+      _hasReachedMonarchOfShadows = true;
+      _triggerJobChange(
+        "THE MONARCH OF SHADOWS",
+        const Color(0xFFBB00FF),
+        "You have ascended beyond mortality. The shadows themselves bow to your absolute will.",
+      );
+    } else if (_level >= 66 && !_hasReachedShadowMonarch) {
+      _hasReachedShadowMonarch = true;
+      _triggerJobChange(
+        "SHADOW MONARCH",
+        const Color(0xFF9D00FF),
+        "The power of death is yours to command. Rise as the true ruler of the abyss.",
+      );
+    } else if (_level >= 51 && !_hasReachedShadowLord) {
+      _hasReachedShadowLord = true;
+      _triggerJobChange(
+        "SHADOW LORD",
+        const Color(0xFF7A00FF),
+        "Commanding the spirits of the fallen, you have earned the title of Shadow Lord.",
+      );
+    } else if (_level >= 40 && !_hasReachedNecromancer) {
+      _hasReachedNecromancer = true;
+      _triggerJobChange(
+        "NECROMANCER",
+        const Color(0xFF00FFFF),
+        "A dark path has chosen you. You can now extract shadows from the fallen.",
+      );
+    }
+  }
+
+  void _triggerJobChange(String title, Color color, String desc) {
+    _pendingJobTitle = title;
+    _pendingJobColor = color;
+    _pendingJobDescription = desc;
+    _showJobChangeOverlay = true;
   }
 
   void updateProfile({String? name, String? title}) {
@@ -455,6 +496,9 @@ class PlayerDataManager with ChangeNotifier {
     }
     _availableStatPoints += 5;
     _showLevelUpOverlay = true;
+
+    _checkJobEvolution();
+
     _saveData();
     notifyListeners();
   }
@@ -583,12 +627,14 @@ class PlayerDataManager with ChangeNotifier {
     if (level <= 39) return 'PLAYER';
     if (level <= 50) return 'NECROMANCER';
     if (level <= 65) return 'SHADOW LORD';
-    return 'SHADOW MONARCH';
+    if (level <= 80) return 'SHADOW MONARCH';
+    return 'THE MONARCH OF SHADOWS';
   }
 
   Color _getJobColor(int level) {
-    if (level >= 66) return const Color(0xFFBB00FF);
-    if (level >= 40) return const Color(0xFF9D00FF);
+    if (level >= 81) return const Color(0xFFBB00FF);
+    if (level >= 66) return const Color(0xFF9D00FF);
+    if (level >= 40) return const Color(0xFF00FFFF);
     return const Color(0xFF00FFFF);
   }
 
