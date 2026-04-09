@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'dart:async';
 import '../../../core/providers/player_data_manager.dart';
 import '../logic/dashboard_controller.dart';
 import '../data/dashboard_repository.dart';
@@ -152,29 +153,15 @@ class _ProfileCard extends StatelessWidget {
 
   const _ProfileCard({required this.controller, required this.repository});
 
-  Color _getJobColor(String job) {
-    switch (job.toUpperCase()) {
-      case 'NECROMANCER':
-      case 'SHADOW LORD':
-      case 'SHADOW MONARCH':
-      case 'THE MONARCH OF SHADOWS':
-      case 'TITAN OF TWILIGHT':
-        return const Color(0xFF9D00FF);
-      default:
-        return const Color(0xFF00FFFF);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Consumer<PlayerDataManager>(
       builder: (context, playerData, child) {
         final isNationalLevel = playerData.level >= 126;
-        final isHighRank = playerData.level >= 81; // SS-Rank or higher
+        final isHighRank = playerData.level >= 81;
         final job = playerData.job.toUpperCase();
-        final Color jobColor = _getJobColor(job);
+        final Color jobColor = playerData.jobColor;
 
-        // Shared neon glow style
         final neonGlowStyle = TextStyle(
           fontSize: 22,
           fontWeight: FontWeight.w900,
@@ -215,87 +202,276 @@ class _ProfileCard extends StatelessWidget {
                 ),
               ],
             ),
-            child: Row(
+            child: Column(
               children: [
-                _Avatar(level: playerData.level, repository: repository),
-                const SizedBox(width: 20),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // --- Player Name ---
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          playerData.name.toUpperCase(),
-                          style: neonGlowStyle,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-
-                      // --- Adaptive Title & Rank Logic ---
-                      if (isHighRank) ...[
-                        // Title on its own line
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Row(
-                            children: [
-                              Text(
-                                'TITLE: ',
-                                style: neonGlowStyle.copyWith(fontSize: 13),
-                              ),
-                              Text(
-                                playerData.title.toUpperCase(),
-                                style: neonGlowStyle.copyWith(fontSize: 13),
-                              ),
-                            ],
+                Row(
+                  children: [
+                    _Avatar(level: playerData.level, repository: repository),
+                    const SizedBox(width: 20),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              playerData.name.toUpperCase(),
+                              style: neonGlowStyle,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 6),
-                        // Rank on its own line
-                        RankBadge(rank: playerData.rank),
-                      ] else ...[
-                        // Normal side-by-side layout
-                        Row(
-                          children: [
-                            Expanded(
+                          const SizedBox(height: 4),
+                          if (isHighRank) ...[
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
                               child: Row(
                                 children: [
                                   Text(
                                     'TITLE: ',
                                     style: neonGlowStyle.copyWith(fontSize: 13),
                                   ),
-                                  Expanded(
-                                    child: Text(
-                                      playerData.title.toUpperCase(),
-                                      style: neonGlowStyle.copyWith(
-                                        fontSize: 13,
-                                      ),
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
+                                  Text(
+                                    playerData.title.toUpperCase(),
+                                    style: neonGlowStyle.copyWith(fontSize: 13),
                                   ),
                                 ],
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(height: 6),
                             RankBadge(rank: playerData.rank),
+                          ] else ...[
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Row(
+                                    children: [
+                                      Text(
+                                        'TITLE: ',
+                                        style: neonGlowStyle.copyWith(
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                      Expanded(
+                                        child: Text(
+                                          playerData.title.toUpperCase(),
+                                          style: neonGlowStyle.copyWith(
+                                            fontSize: 13,
+                                          ),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                RankBadge(rank: playerData.rank),
+                              ],
+                            ),
                           ],
-                        ),
-                      ],
-                      const SizedBox(height: 15),
-
-                      // --- Dynamic Job Badge (Professional Border-Break Style) ---
-                      _JobBadge(job: job, color: jobColor),
-                    ],
-                  ),
+                          const SizedBox(height: 12),
+                          _JobBadge(job: job, color: jobColor),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
+                const SizedBox(height: 20),
+                const _TierProgressBar(),
+                if (playerData.isJobQuestActive) ...[
+                  const SizedBox(height: 15),
+                  const _QuestCountdownTimer(),
+                ],
               ],
             ),
           ),
         );
       },
+    );
+  }
+}
+
+class _TierProgressBar extends StatefulWidget {
+  const _TierProgressBar();
+
+  @override
+  State<_TierProgressBar> createState() => _TierProgressBarState();
+}
+
+class _TierProgressBarState extends State<_TierProgressBar>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _pulseController;
+  late Animation<double> _glowAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 1),
+    )..repeat(reverse: true);
+    _glowAnimation = Tween<double>(begin: 4.0, end: 12.0).animate(
+      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final manager = context.watch<PlayerDataManager>();
+    final isQuestActive = manager.isJobQuestActive;
+    final progress = manager.tierProgress;
+    final tierName = manager.tierName;
+    final color = isQuestActive ? const Color(0xFFFF0000) : manager.jobColor;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              "PROGRESS [$tierName]",
+              style: TextStyle(
+                color: color.withValues(alpha: 0.8),
+                fontSize: 10,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.5,
+              ),
+            ),
+            Text(
+              isQuestActive
+                  ? 'EVOLUTION IN PROGRESS'
+                  : "${(progress * 100).toInt()}%",
+              style: TextStyle(
+                color: color,
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        AnimatedBuilder(
+          animation: _glowAnimation,
+          builder: (context, child) {
+            return Container(
+              height: 10,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.05),
+                borderRadius: BorderRadius.circular(5),
+                boxShadow: isQuestActive
+                    ? [
+                        BoxShadow(
+                          color: const Color(0xFFFF0000).withValues(alpha: 0.4),
+                          blurRadius: _glowAnimation.value,
+                          spreadRadius: 1,
+                        ),
+                        BoxShadow(
+                          color: const Color(0xFF9D00FF).withValues(alpha: 0.3),
+                          blurRadius: _glowAnimation.value * 1.5,
+                          spreadRadius: 2,
+                        ),
+                      ]
+                    : null,
+              ),
+              child: FractionallySizedBox(
+                alignment: Alignment.centerLeft,
+                widthFactor: progress.clamp(0.0, 1.0),
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [color.withValues(alpha: 0.6), color],
+                    ),
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _QuestCountdownTimer extends StatefulWidget {
+  const _QuestCountdownTimer();
+
+  @override
+  State<_QuestCountdownTimer> createState() => _QuestCountdownTimerState();
+}
+
+class _QuestCountdownTimerState extends State<_QuestCountdownTimer> {
+  Timer? _timer;
+  String _timeRemaining = "";
+
+  @override
+  void initState() {
+    super.initState();
+    _startTimer();
+  }
+
+  void _startTimer() {
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      final manager = context.read<PlayerDataManager>();
+      if (manager.isJobQuestActive && manager.jobQuestDeadline != null) {
+        final duration = manager.jobQuestDeadline!.difference(DateTime.now());
+        if (duration.isNegative) {
+          setState(() => _timeRemaining = "00:00:00");
+          _timer?.cancel();
+        } else {
+          String twoDigits(int n) => n.toString().padLeft(2, "0");
+          final hours = twoDigits(duration.inHours);
+          final minutes = twoDigits(duration.inMinutes.remainder(60));
+          final seconds = twoDigits(duration.inSeconds.remainder(60));
+          setState(() => _timeRemaining = "$hours:$minutes:$seconds");
+        }
+      } else {
+        _timer?.cancel();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        const Icon(Icons.timer, color: Color(0xFFFF0000), size: 14),
+        const SizedBox(width: 8),
+        const Text(
+          "TIME REMAINING: ",
+          style: TextStyle(
+            color: Colors.white54,
+            fontSize: 10,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 1,
+          ),
+        ),
+        Text(
+          _timeRemaining,
+          style: const TextStyle(
+            color: Color(0xFFFF0000),
+            fontSize: 14,
+            fontWeight: FontWeight.w900,
+            fontFamily: 'Courier', // System/Digital feel
+            letterSpacing: 2,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -308,8 +484,15 @@ class _JobBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Shadow Purple glowing background for NECROMANCER+
+    final isNecromancerOrHigher =
+        job == 'NECROMANCER' ||
+        job == 'SHADOW LORD' ||
+        job == 'SHADOW MONARCH' ||
+        job == 'THE MONARCH OF SHADOWS';
+
     return CustomPaint(
-      painter: _JobBadgePainter(color: color),
+      painter: _JobBadgePainter(color: color, isGlowing: isNecromancerOrHigher),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
         child: FittedBox(
@@ -334,7 +517,8 @@ class _JobBadge extends StatelessWidget {
 
 class _JobBadgePainter extends CustomPainter {
   final Color color;
-  _JobBadgePainter({required this.color});
+  final bool isGlowing;
+  _JobBadgePainter({required this.color, this.isGlowing = false});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -349,15 +533,25 @@ class _JobBadgePainter extends CustomPainter {
       ..strokeWidth = 3
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
 
-    final path = Path();
+    if (isGlowing) {
+      final backgroundPaint = Paint()
+        ..color = const Color(0xFF9D00FF).withValues(alpha: 0.1)
+        ..style = PaintingStyle.fill;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(0, 0, size.width, size.height),
+          const Radius.circular(4),
+        ),
+        backgroundPaint,
+      );
+    }
 
-    // Left side bracket/break
+    final path = Path();
     path.moveTo(20, 0);
     path.lineTo(0, 0);
     path.lineTo(0, size.height);
     path.lineTo(20, size.height);
 
-    // Right side bracket/break
     path.moveTo(size.width - 20, 0);
     path.lineTo(size.width, 0);
     path.lineTo(size.width, size.height);
@@ -366,17 +560,14 @@ class _JobBadgePainter extends CustomPainter {
     canvas.drawPath(path, glowPaint);
     canvas.drawPath(path, paint);
 
-    // Decorative high-tech accents on the corners
     final accentPaint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
 
-    // Top-left accent
     canvas.drawLine(const Offset(0, 0), const Offset(0, 10), accentPaint);
     canvas.drawLine(const Offset(0, 0), const Offset(10, 0), accentPaint);
 
-    // Bottom-right accent
     canvas.drawLine(
       Offset(size.width, size.height),
       Offset(size.width, size.height - 10),

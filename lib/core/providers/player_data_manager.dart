@@ -119,6 +119,23 @@ class PlayerDataManager with ChangeNotifier {
   Color _pendingJobColor = Colors.white;
   String _pendingJobDescription = '';
 
+  // Job Change Quest State
+  bool _isJobQuestActive = false;
+  DateTime? _jobQuestDeadline;
+  int? _jobQuestTriggerLevel;
+  bool _showJobQuestOverlay = false;
+  bool _showJobQuestSuccessOverlay = false;
+
+  String _pendingJobQuestTitle = '';
+  String _pendingJobQuestDescription = '';
+
+  bool get isJobQuestActive => _isJobQuestActive;
+  DateTime? get jobQuestDeadline => _jobQuestDeadline;
+  bool get showJobQuestOverlay => _showJobQuestOverlay;
+  bool get showJobQuestSuccessOverlay => _showJobQuestSuccessOverlay;
+  String get pendingJobQuestTitle => _pendingJobQuestTitle;
+  String get pendingJobQuestDescription => _pendingJobQuestDescription;
+
   // Persistent Flags for One-Time Notifications
   bool _hasReachedNecromancer = false;
   bool _hasReachedShadowLord = false;
@@ -168,6 +185,28 @@ class PlayerDataManager with ChangeNotifier {
     await _syncBackgroundDepletion();
     _startHpDepletion();
     _rank = _getRankName(_level);
+    _checkJobQuestTimer();
+  }
+
+  void _checkJobQuestTimer() {
+    if (_isJobQuestActive && _jobQuestDeadline != null) {
+      if (DateTime.now().isAfter(_jobQuestDeadline!)) {
+        // Quest Failed
+        _failJobQuest();
+      } else {
+        // Start a timer to fail it when deadline is reached
+        Timer(_jobQuestDeadline!.difference(DateTime.now()), () {
+          _failJobQuest();
+        });
+      }
+    }
+  }
+
+  void _failJobQuest() {
+    _isJobQuestActive = false;
+    _jobQuestDeadline = null;
+    _saveData();
+    notifyListeners();
   }
 
   Future<void> _loadFromPrefs() async {
@@ -198,6 +237,13 @@ class PlayerDataManager with ChangeNotifier {
           prefs.getBool('reached_shadow_monarch') ?? false;
       _hasReachedMonarchOfShadows =
           prefs.getBool('reached_monarch_of_shadows') ?? false;
+
+      _isJobQuestActive = prefs.getBool('is_job_quest_active') ?? false;
+      final deadlineStr = prefs.getString('job_quest_deadline');
+      if (deadlineStr != null) {
+        _jobQuestDeadline = DateTime.parse(deadlineStr);
+      }
+      _jobQuestTriggerLevel = prefs.getInt('job_quest_trigger_level');
 
       _ownedItemIds.clear();
       _ownedItemIds.addAll(prefs.getStringList('player_owned_items') ?? []);
@@ -235,6 +281,21 @@ class PlayerDataManager with ChangeNotifier {
         'reached_monarch_of_shadows',
         _hasReachedMonarchOfShadows,
       );
+
+      await prefs.setBool('is_job_quest_active', _isJobQuestActive);
+      if (_jobQuestDeadline != null) {
+        await prefs.setString(
+          'job_quest_deadline',
+          _jobQuestDeadline!.toIso8601String(),
+        );
+      } else {
+        await prefs.remove('job_quest_deadline');
+      }
+      if (_jobQuestTriggerLevel != null) {
+        await prefs.setInt('job_quest_trigger_level', _jobQuestTriggerLevel!);
+      } else {
+        await prefs.remove('job_quest_trigger_level');
+      }
 
       if (_equippedWeaponId != null) {
         await prefs.setString('player_equipped_weapon', _equippedWeaponId!);
@@ -385,6 +446,18 @@ class PlayerDataManager with ChangeNotifier {
 
     // --- Dynamic Leveling Logic with XP Carry-Over ---
     while (_currentXp >= _maxXp) {
+      // Check for Level Lock
+      if (_level == 40 || _level == 50 || _level == 80) {
+        if (!_isJobQuestActive && !_canAutoAdvance(_level)) {
+          // Trigger Job Quest
+          _startJobQuest(_level);
+          break; // Stay at current level
+        } else if (_isJobQuestActive) {
+          // Stay at current level until quest finished
+          break;
+        }
+      }
+
       _currentXp -= _maxXp;
       _level++;
       leveledUp = true;
@@ -392,7 +465,15 @@ class PlayerDataManager with ChangeNotifier {
       _availableStatPoints += 5;
       _showLevelUpOverlay = true;
 
-      _checkJobEvolution();
+      // Only check automatic evolutions (like 81+) if they don't have a quest lock
+      if (_level == 81 && !_hasReachedMonarchOfShadows) {
+        _hasReachedMonarchOfShadows = true;
+        _triggerJobChange(
+          "THE MONARCH OF SHADOWS",
+          const Color(0xFFBB00FF),
+          "You have ascended beyond mortality. The shadows themselves bow to your absolute will.",
+        );
+      }
     }
 
     _recalculateStats();
@@ -411,36 +492,81 @@ class PlayerDataManager with ChangeNotifier {
     return _currentTip;
   }
 
-  void _checkJobEvolution() {
-    if (_level >= 81 && !_hasReachedMonarchOfShadows) {
-      _hasReachedMonarchOfShadows = true;
+  bool _canAutoAdvance(int level) {
+    if (level == 40) return _hasReachedNecromancer;
+    if (level == 50) return _hasReachedShadowLord;
+    if (level == 80) return _hasReachedShadowMonarch;
+    return true;
+  }
+
+  void _startJobQuest(int level) {
+    _isJobQuestActive = true;
+    _jobQuestDeadline = DateTime.now().add(const Duration(hours: 72));
+    _jobQuestTriggerLevel = level;
+
+    if (level == 40) {
+      _pendingJobQuestTitle = '[ JOB CHANGE QUEST: NECROMANCER ]';
+      _pendingJobQuestDescription =
+          'A quest has arrived to test your worthiness. Accept the trial to transcend the title of PLAYER?';
+    } else if (level == 50) {
+      _pendingJobQuestTitle = '[ JOB CHANGE QUEST: SHADOW LORD ]';
+      _pendingJobQuestDescription =
+          'A quest has arrived to test your worthiness. Accept the trial to transcend the title of NECROMANCER?';
+    } else if (level == 80) {
+      _pendingJobQuestTitle = '[ JOB CHANGE QUEST: SHADOW MONARCH ]';
+      _pendingJobQuestDescription =
+          'A quest has arrived to test your worthiness. Accept the trial to transcend the title of SHADOW LORD?';
+    }
+
+    _showJobQuestOverlay = true;
+    _saveData();
+    _checkJobQuestTimer();
+  }
+
+  void acceptJobQuest() {
+    _showJobQuestOverlay = false;
+    notifyListeners();
+  }
+
+  void completeJobQuest() {
+    if (!_isJobQuestActive || _jobQuestTriggerLevel == null) return;
+    int triggerLevel = _jobQuestTriggerLevel!;
+
+    _isJobQuestActive = false;
+    _jobQuestDeadline = null;
+    _jobQuestTriggerLevel = null;
+    _showJobQuestSuccessOverlay = true;
+
+    if (triggerLevel == 40) {
+      _hasReachedNecromancer = true;
       _triggerJobChange(
-        "THE MONARCH OF SHADOWS",
-        const Color(0xFFBB00FF),
-        "You have ascended beyond mortality. The shadows themselves bow to your absolute will.",
-      );
-    } else if (_level >= 66 && !_hasReachedShadowMonarch) {
-      _hasReachedShadowMonarch = true;
-      _triggerJobChange(
-        "SHADOW MONARCH",
+        "NECROMANCER",
         const Color(0xFF9D00FF),
-        "The power of death is yours to command. Rise as the true ruler of the abyss.",
+        "A dark path has chosen you. You can now extract shadows from the fallen.",
       );
-    } else if (_level >= 51 && !_hasReachedShadowLord) {
+    } else if (triggerLevel == 50) {
       _hasReachedShadowLord = true;
       _triggerJobChange(
         "SHADOW LORD",
         const Color(0xFF7A00FF),
         "Commanding the spirits of the fallen, you have earned the title of Shadow Lord.",
       );
-    } else if (_level >= 40 && !_hasReachedNecromancer) {
-      _hasReachedNecromancer = true;
+    } else if (triggerLevel == 80) {
+      _hasReachedShadowMonarch = true;
       _triggerJobChange(
-        "NECROMANCER",
-        const Color(0xFF00FFFF),
-        "A dark path has chosen you. You can now extract shadows from the fallen.",
+        "SHADOW MONARCH",
+        const Color(0xFF9D00FF),
+        "The power of death is yours to command. Rise as the true ruler of the abyss.",
       );
     }
+
+    _saveData();
+    notifyListeners();
+  }
+
+  void dismissJobQuestSuccess() {
+    _showJobQuestSuccessOverlay = false;
+    notifyListeners();
   }
 
   void _triggerJobChange(String title, Color color, String desc) {
@@ -485,22 +611,7 @@ class PlayerDataManager with ChangeNotifier {
   void debugLevelUp() {
     _prevLevel = _level;
     _prevMaxHp = _maxHp;
-    _level++;
-    _recalculateStats();
-    _hp = _maxHp;
-    _mp = _maxMp;
-    String oldRank = _rank;
-    _rank = _getRankName(_level);
-    if (_rank != oldRank) {
-      _showRankUpOverlay = true;
-    }
-    _availableStatPoints += 5;
-    _showLevelUpOverlay = true;
-
-    _checkJobEvolution();
-
-    _saveData();
-    notifyListeners();
+    claimQuestRewards(_maxXp.toInt(), 0);
   }
 
   double get currentXp => _currentXp;
@@ -589,12 +700,41 @@ class PlayerDataManager with ChangeNotifier {
     _agilityBase = 15;
     _intBase = 11;
     _availableStatPoints = 5;
+    _isJobQuestActive = false;
+    _jobQuestDeadline = null;
+    _hasReachedNecromancer = false;
+    _hasReachedShadowLord = false;
+    _hasReachedShadowMonarch = false;
+    _hasReachedMonarchOfShadows = false;
     _recalculateStats();
     _saveData();
     notifyListeners();
   }
 
-  String getQuestDifficulty(String id, String baseGoal) => baseGoal;
+  String getQuestDifficulty(String id, String baseGoal) {
+    if (!_isJobQuestActive) return baseGoal;
+
+    return baseGoal.replaceAllMapped(RegExp(r'\d+'), (match) {
+      int value = int.parse(match.group(0)!);
+      return (value * 2).toString();
+    });
+  }
+
+  double get tierProgress {
+    if (!_hasReachedNecromancer) return (_level - 1) / (40 - 1);
+    if (!_hasReachedShadowLord) return (_level - 40) / (50 - 40);
+    if (!_hasReachedShadowMonarch) return (_level - 50) / (79 - 50);
+    return (_level - 80) / (125 - 80);
+  }
+
+  String get tierName {
+    if (!_hasReachedNecromancer) return "PLAYER";
+    if (!_hasReachedShadowLord) return "NECROMANCER";
+    if (!_hasReachedShadowMonarch) return "SHADOW LORD";
+    return "MONARCH";
+  }
+
+  bool get isAtMilestone => _level == 40 || _level == 50 || _level == 80;
 
   Future<void> _syncBackgroundDepletion() async {}
   void _startHpDepletion() {
@@ -624,17 +764,18 @@ class PlayerDataManager with ChangeNotifier {
   }
 
   String _getJobTitle(int level) {
-    if (level <= 39) return 'PLAYER';
-    if (level <= 50) return 'NECROMANCER';
-    if (level <= 65) return 'SHADOW LORD';
-    if (level <= 80) return 'SHADOW MONARCH';
-    return 'THE MONARCH OF SHADOWS';
+    if (_hasReachedMonarchOfShadows) return 'THE MONARCH OF SHADOWS';
+    if (_hasReachedShadowMonarch) return 'SHADOW MONARCH';
+    if (_hasReachedShadowLord) return 'SHADOW LORD';
+    if (_hasReachedNecromancer) return 'NECROMANCER';
+    return 'PLAYER';
   }
 
   Color _getJobColor(int level) {
-    if (level >= 81) return const Color(0xFFBB00FF);
-    if (level >= 66) return const Color(0xFF9D00FF);
-    if (level >= 40) return const Color(0xFF00FFFF);
+    if (_hasReachedMonarchOfShadows) return const Color(0xFFBB00FF);
+    if (_hasReachedShadowMonarch) return const Color(0xFF9D00FF);
+    if (_hasReachedShadowLord) return const Color(0xFF7A00FF);
+    if (_hasReachedNecromancer) return const Color(0xFF9D00FF);
     return const Color(0xFF00FFFF);
   }
 
@@ -644,8 +785,7 @@ class PlayerDataManager with ChangeNotifier {
     super.dispose();
   }
 
-  // Getters for unused private fields to satisfy linter if they might be used later,
-  // or simply keep them if they are part of planned functionality.
+  // Getters for unused private fields
   bool get showQuestClaimOverlay => _showQuestClaimOverlay;
   String get currentTip => _currentTip;
 }
