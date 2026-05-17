@@ -71,6 +71,24 @@ class _AppNavigationState extends State<AppNavigation> {
               return _buildGlobalJobChangeOverlay(context, manager);
             },
           ),
+
+          // JOB CHANGE QUEST OVERLAY
+          Consumer<PlayerDataManager>(
+            builder: (context, manager, child) {
+              if (!manager.showJobQuestOverlay) return const SizedBox.shrink();
+              return _buildJobQuestOverlay(context, manager);
+            },
+          ),
+
+          // JOB CHANGE SUCCESS OVERLAY
+          Consumer<PlayerDataManager>(
+            builder: (context, manager, child) {
+              if (!manager.showJobQuestSuccessOverlay) {
+                return const SizedBox.shrink();
+              }
+              return _buildJobQuestSuccessOverlay(context, manager);
+            },
+          ),
         ],
       ),
       bottomNavigationBar: Container(
@@ -541,6 +559,148 @@ class _AppNavigationState extends State<AppNavigation> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildJobQuestOverlay(
+    BuildContext context,
+    PlayerDataManager manager,
+  ) {
+    return Container(
+      color: Colors.black.withValues(alpha: 0.98),
+      width: double.infinity,
+      height: double.infinity,
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.black,
+                border: Border.all(color: const Color(0xFFFF0000), width: 1.5),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Text(
+                manager.pendingJobQuestTitle,
+                style: const TextStyle(
+                  color: Color(0xFFFF0000),
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 2,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+            const SizedBox(height: 40),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 40),
+              child: Text(
+                manager.pendingJobQuestDescription,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w500,
+                  height: 1.5,
+                ),
+              ),
+            ),
+            const SizedBox(height: 60),
+            GestureDetector(
+              onTap: () => manager.acceptJobQuest(),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 60,
+                  vertical: 18,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.black,
+                  border: Border.all(color: const Color(0xFFFF0000), width: 2),
+                  borderRadius: BorderRadius.circular(8),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFFFF0000).withValues(alpha: 0.4),
+                      blurRadius: 15,
+                    ),
+                  ],
+                ),
+                child: const Text(
+                  "ACCEPT",
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 3,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildJobQuestSuccessOverlay(
+    BuildContext context,
+    PlayerDataManager manager,
+  ) {
+    return Container(
+      color: Colors.black.withValues(alpha: 0.98),
+      width: double.infinity,
+      height: double.infinity,
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Text(
+              '[ JOB CHANGE COMPLETE ]',
+              style: TextStyle(
+                color: Color(0xFF9D00FF),
+                fontSize: 32,
+                fontWeight: FontWeight.w900,
+                fontStyle: FontStyle.italic,
+                shadows: [Shadow(color: Color(0xFF9D00FF), blurRadius: 25)],
+              ),
+            ),
+            const SizedBox(height: 40),
+            const Text(
+              "You have survived the trial.",
+              style: TextStyle(color: Colors.white70, fontSize: 18),
+            ),
+            const SizedBox(height: 60),
+            GestureDetector(
+              onTap: () => manager.dismissJobQuestSuccess(),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 60,
+                  vertical: 18,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.black,
+                  border: Border.all(color: const Color(0xFF9D00FF), width: 2),
+                  borderRadius: BorderRadius.circular(8),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF9D00FF).withValues(alpha: 0.4),
+                      blurRadius: 15,
+                    ),
+                  ],
+                ),
+                child: const Text(
+                  "EVOLVE",
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 3,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
