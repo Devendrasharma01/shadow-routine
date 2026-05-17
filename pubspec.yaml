@@ -13,6 +13,8 @@ dependencies:
   cupertino_icons: ^1.0.8
   provider: ^6.1.1
   shared_preferences: ^2.2.2
+  image_picker: ^1.2.2
+  image_cropper: ^12.2.1
 
 dev_dependencies:
   flutter_test:
@@ -24,3 +26,4 @@ flutter:
   assets:
     - assets/images/weapons/
     - assets/images/armor/
+    - assets/images/avatars/

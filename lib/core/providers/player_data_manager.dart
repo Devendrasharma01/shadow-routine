@@ -5,6 +5,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../features/shop_rewards/data/shop_item.dart';
 import '../../features/shop_rewards/data/shop_repository.dart';
 
+class CharacterAvatarModel {
+  final String id;
+  final String name;
+  final String assetPath;
+  final int unlockLevel;
+
+  CharacterAvatarModel({
+    required this.id,
+    required this.name,
+    required this.assetPath,
+    required this.unlockLevel,
+  });
+}
+
 class PlayerDataManager with ChangeNotifier {
   // --- Profile Info ---
   String _name = 'SUNG JIN-WOO';
@@ -12,6 +26,60 @@ class PlayerDataManager with ChangeNotifier {
   bool _isStatPackageApplied = false;
   int _availableStatPoints = 5;
   int _manaCrystals = 12500;
+
+  // --- Avatar System ---
+  String? _profileImagePath;
+  String? _currentAvatarAsset = 'assets/images/avatars/default_jinwoo.png';
+
+  String? get profileImagePath => _profileImagePath;
+  String? get currentAvatarAsset => _currentAvatarAsset;
+
+  final List<CharacterAvatarModel> availableAvatars = [
+    CharacterAvatarModel(
+      id: 'd_rank_jinwoo',
+      name: 'D-Rank Jin-Woo',
+      assetPath: 'assets/images/avatars/jinwoo_d.png',
+      unlockLevel: 1,
+    ),
+    CharacterAvatarModel(
+      id: 'igris',
+      name: 'Igris',
+      assetPath: 'assets/images/avatars/igris.png',
+      unlockLevel: 30,
+    ),
+    CharacterAvatarModel(
+      id: 'necromancer_jinwoo',
+      name: 'Necromancer Jin-Woo',
+      assetPath: 'assets/images/avatars/jinwoo_necro.png',
+      unlockLevel: 40,
+    ),
+    CharacterAvatarModel(
+      id: 'beru',
+      name: 'Beru',
+      assetPath: 'assets/images/avatars/beru.png',
+      unlockLevel: 60,
+    ),
+    CharacterAvatarModel(
+      id: 'shadow_monarch',
+      name: 'Shadow Monarch',
+      assetPath: 'assets/images/avatars/shadow_monarch.png',
+      unlockLevel: 100,
+    ),
+  ];
+
+  void updateProfileImage(String? path) {
+    _profileImagePath = path;
+    _currentAvatarAsset = null;
+    _saveData();
+    notifyListeners();
+  }
+
+  void updateAvatarAsset(String assetPath) {
+    _currentAvatarAsset = assetPath;
+    _profileImagePath = null;
+    _saveData();
+    notifyListeners();
+  }
 
   // --- Leveling System ---
   int _level = 1;
@@ -250,6 +318,11 @@ class PlayerDataManager with ChangeNotifier {
       _equippedWeaponId = prefs.getString('player_equipped_weapon');
       _equippedArmorId = prefs.getString('player_equipped_armor');
 
+      _profileImagePath = prefs.getString('player_profile_image_path');
+      _currentAvatarAsset =
+          prefs.getString('player_avatar_asset') ??
+          'assets/images/avatars/jinwoo_d.png';
+
       notifyListeners();
     } catch (e) {
       debugPrint("Error loading player data: $e");
@@ -307,6 +380,18 @@ class PlayerDataManager with ChangeNotifier {
         await prefs.setString('player_equipped_armor', _equippedArmorId!);
       } else {
         await prefs.remove('player_equipped_armor');
+      }
+
+      if (_profileImagePath != null) {
+        await prefs.setString('player_profile_image_path', _profileImagePath!);
+      } else {
+        await prefs.remove('player_profile_image_path');
+      }
+
+      if (_currentAvatarAsset != null) {
+        await prefs.setString('player_avatar_asset', _currentAvatarAsset!);
+      } else {
+        await prefs.remove('player_avatar_asset');
       }
     } catch (e) {
       debugPrint("Error saving player data: $e");

@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'dart:async';
@@ -206,7 +207,7 @@ class _ProfileCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    _Avatar(level: playerData.level, repository: repository),
+                    _Avatar(playerData: playerData),
                     const SizedBox(width: 20),
                     Expanded(
                       child: Column(
@@ -585,13 +586,13 @@ class _JobBadgePainter extends CustomPainter {
 }
 
 class _Avatar extends StatelessWidget {
-  final int level;
-  final DashboardRepository repository;
+  final PlayerDataManager playerData;
 
-  const _Avatar({required this.level, required this.repository});
+  const _Avatar({required this.playerData});
 
   @override
   Widget build(BuildContext context) {
+    final level = playerData.level;
     final isNational = level >= 126;
     final primaryColor = isNational
         ? const Color(0xFFFFD700)
@@ -618,11 +619,7 @@ class _Avatar extends StatelessWidget {
               padding: const EdgeInsets.all(2.5),
               child: ClipPath(
                 clipper: HexagonClipper(),
-                child: Image.network(
-                  repository.getProfileImageUrl(),
-                  fit: BoxFit.cover,
-                  errorBuilder: (c, e, s) => Container(color: Colors.black),
-                ),
+                child: _buildAvatarImage(),
               ),
             ),
           ),
@@ -649,6 +646,26 @@ class _Avatar extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  Widget _buildAvatarImage() {
+    if (playerData.profileImagePath != null) {
+      return Image.file(
+        File(playerData.profileImagePath!),
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) =>
+            Container(color: Colors.black),
+      );
+    } else if (playerData.currentAvatarAsset != null) {
+      return Image.asset(
+        playerData.currentAvatarAsset!,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) =>
+            Container(color: Colors.black),
+      );
+    } else {
+      return Container(color: Colors.black);
+    }
   }
 }
 

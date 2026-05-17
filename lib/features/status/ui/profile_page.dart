@@ -1,6 +1,8 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/providers/player_data_manager.dart';
+import 'avatar_selector.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -122,7 +124,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       children: [
                         _buildHeader(context, jobColor),
                         const SizedBox(height: 30),
-                        _buildProfileAvatar(jobColor),
+                        _buildProfileAvatar(context, playerData, jobColor),
                         const SizedBox(height: 40),
                         _buildInputField(
                           label: 'NAME',
@@ -190,19 +192,66 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _buildProfileAvatar(Color color) {
+  Widget _buildProfileAvatar(
+    BuildContext context,
+    PlayerDataManager playerData,
+    Color color,
+  ) {
     return Center(
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          CustomPaint(
-            size: const Size(160, 180),
-            painter: HexagonPainter(color: color),
-          ),
-          const Icon(Icons.person_outline, size: 80, color: Colors.white30),
-        ],
+      child: InkWell(
+        onTap: () => AvatarSelector.pickImageFromGallery(context),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            CustomPaint(
+              size: const Size(160, 180),
+              painter: HexagonPainter(color: color),
+            ),
+            SizedBox(
+              width: 130,
+              height: 150,
+              child: ClipPath(
+                clipper: HexagonClipper(),
+                child: _buildAvatarImage(playerData),
+              ),
+            ),
+            Positioned(
+              bottom: 15,
+              right: 15,
+              child: Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: Colors.black,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: color, width: 1.5),
+                ),
+                child: Icon(Icons.edit, color: color, size: 16),
+              ),
+            ),
+          ],
+        ),
       ),
     );
+  }
+
+  Widget _buildAvatarImage(PlayerDataManager playerData) {
+    if (playerData.profileImagePath != null) {
+      return Image.file(
+        File(playerData.profileImagePath!),
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) =>
+            const Icon(Icons.person, color: Colors.white24, size: 60),
+      );
+    } else if (playerData.currentAvatarAsset != null) {
+      return Image.asset(
+        playerData.currentAvatarAsset!,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) =>
+            const Icon(Icons.person, color: Colors.white24, size: 60),
+      );
+    } else {
+      return const Icon(Icons.person, color: Colors.white24, size: 60);
+    }
   }
 
   Widget _buildLockedJobField(String job, Color color) {
@@ -486,4 +535,22 @@ class HexagonPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class HexagonClipper extends CustomClipper<Path> {
+  @override
+  Path getClip(Size size) {
+    final path = Path();
+    path.moveTo(size.width * 0.5, 0);
+    path.lineTo(size.width, size.height * 0.25);
+    path.lineTo(size.width, size.height * 0.75);
+    path.lineTo(size.width * 0.5, size.height);
+    path.lineTo(0, size.height * 0.75);
+    path.lineTo(0, size.height * 0.25);
+    path.close();
+    return path;
+  }
+
+  @override
+  bool shouldReclip(CustomClipper<Path> oldClipper) => false;
 }
