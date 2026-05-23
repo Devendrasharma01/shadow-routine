@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'dart:async';
@@ -649,22 +648,15 @@ class _Avatar extends StatelessWidget {
   }
 
   Widget _buildAvatarImage() {
-    if (playerData.profileImagePath != null) {
-      return Image.file(
-        File(playerData.profileImagePath!),
-        fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) =>
-            Container(color: Colors.black),
-      );
-    } else if (playerData.currentAvatarAsset != null) {
+    if (playerData.currentAvatarAsset != null) {
       return Image.asset(
         playerData.currentAvatarAsset!,
         fit: BoxFit.cover,
         errorBuilder: (context, error, stackTrace) =>
-            Container(color: Colors.black),
+            const Icon(Icons.person, color: Colors.white24, size: 40),
       );
     } else {
-      return Container(color: Colors.black);
+      return const Icon(Icons.person, color: Colors.white24, size: 40);
     }
   }
 }

@@ -4,18 +4,23 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../features/shop_rewards/data/shop_item.dart';
 import '../../features/shop_rewards/data/shop_repository.dart';
+import '../../features/settings/logic/settings_provider.dart';
 
-class CharacterAvatarModel {
-  final String id;
+class SoloAvatarModel {
   final String name;
+  final String title;
   final String assetPath;
   final int unlockLevel;
+  final String stageName;
+  final bool isLocked;
 
-  CharacterAvatarModel({
-    required this.id,
+  SoloAvatarModel({
     required this.name,
+    required this.title,
     required this.assetPath,
     required this.unlockLevel,
+    required this.stageName,
+    this.isLocked = true,
   });
 }
 
@@ -28,58 +33,140 @@ class PlayerDataManager with ChangeNotifier {
   int _manaCrystals = 12500;
 
   // --- Avatar System ---
-  String? _profileImagePath;
-  String? _currentAvatarAsset = 'assets/images/avatars/default_jinwoo.png';
+  String? _currentAvatarAsset;
 
-  String? get profileImagePath => _profileImagePath;
   String? get currentAvatarAsset => _currentAvatarAsset;
 
-  final List<CharacterAvatarModel> availableAvatars = [
-    CharacterAvatarModel(
-      id: 'd_rank_jinwoo',
-      name: 'D-Rank Jin-Woo',
-      assetPath: 'assets/images/avatars/jinwoo_d.png',
-      unlockLevel: 1,
-    ),
-    CharacterAvatarModel(
-      id: 'igris',
-      name: 'Igris',
-      assetPath: 'assets/images/avatars/igris.png',
-      unlockLevel: 30,
-    ),
-    CharacterAvatarModel(
-      id: 'necromancer_jinwoo',
-      name: 'Necromancer Jin-Woo',
-      assetPath: 'assets/images/avatars/jinwoo_necro.png',
-      unlockLevel: 40,
-    ),
-    CharacterAvatarModel(
-      id: 'beru',
-      name: 'Beru',
-      assetPath: 'assets/images/avatars/beru.png',
-      unlockLevel: 60,
-    ),
-    CharacterAvatarModel(
-      id: 'shadow_monarch',
-      name: 'Shadow Monarch',
-      assetPath: 'assets/images/avatars/shadow_monarch.png',
-      unlockLevel: 100,
-    ),
-  ];
+  List<SoloAvatarModel> get availableAvatars {
+    final allAvatars = [
+      SoloAvatarModel(
+        name: 'Shadow Infant',
+        title: 'Rank E Shadow',
+        assetPath: 'assets/images/avatars/Shadow Infant.png',
+        unlockLevel: 1,
+        stageName: 'Stage 1 (E to D-Rank)',
+      ),
+      SoloAvatarModel(
+        name: 'Sung Jinwoo (E-Rank)',
+        title: 'Player',
+        assetPath: 'assets/images/avatars/Sung Jinwoo (E-Rank).png',
+        unlockLevel: 5,
+        stageName: 'Stage 1 (E to D-Rank)',
+      ),
+      SoloAvatarModel(
+        name: 'Tank (Ice Bear)',
+        title: 'Rank D Shadow',
+        assetPath: 'assets/images/avatars/Tank (Ice Bear).png',
+        unlockLevel: 10,
+        stageName: 'Stage 1 (E to D-Rank)',
+      ),
+      SoloAvatarModel(
+        name: 'Yoo Jinho',
+        title: 'Guild Vice-Master',
+        assetPath: 'assets/images/avatars/Yoo Jinho.png',
+        unlockLevel: 15,
+        stageName: 'Stage 2 (C to B-Rank)',
+      ),
+      SoloAvatarModel(
+        name: 'Iron (Kim Chul)',
+        title: 'Rank B Shadow',
+        assetPath: 'assets/images/avatars/Iron (Kim Chul).png',
+        unlockLevel: 20,
+        stageName: 'Stage 2 (C to B-Rank)',
+      ),
+      SoloAvatarModel(
+        name: 'Woo Jinchul',
+        title: 'HSD Chairman',
+        assetPath: 'assets/images/avatars/Woo Jinchul.png',
+        unlockLevel: 25,
+        stageName: 'Stage 2 (C to B-Rank)',
+      ),
+      SoloAvatarModel(
+        name: 'Blood-Red Commander Igris',
+        title: 'Rank A Shadow',
+        assetPath: 'assets/images/avatars/Blood-Red Commander Igris.png',
+        unlockLevel: 30,
+        stageName: 'Stage 3 (A-Rank)',
+      ),
+      SoloAvatarModel(
+        name: 'Choi Jong-In',
+        title: 'The Ultimate Soldier',
+        assetPath: 'assets/images/avatars/Choi Jong-In.png',
+        unlockLevel: 35,
+        stageName: 'Stage 3 (A-Rank)',
+      ),
+      SoloAvatarModel(
+        name: 'Tusk (High Orc Shaman)',
+        title: 'High Orc Shaman',
+        assetPath: 'assets/images/avatars/Tusk (High Orc Shaman).png',
+        unlockLevel: 40,
+        stageName: 'Stage 3 (A-Rank)',
+      ),
+      SoloAvatarModel(
+        name: 'Cha Hae-In',
+        title: 'The Dancer',
+        assetPath: 'assets/images/avatars/Cha Hae-In.png',
+        unlockLevel: 50,
+        stageName: 'Stage 4 (S-Rank)',
+      ),
+      SoloAvatarModel(
+        name: 'Beru (Ant King)',
+        title: 'Ant King',
+        assetPath: 'assets/images/avatars/Beru (Ant King).png',
+        unlockLevel: 60,
+        stageName: 'Stage 4 (S-Rank)',
+      ),
+      SoloAvatarModel(
+        name: 'Thomas Andre',
+        title: 'Goliath',
+        assetPath: 'assets/images/avatars/Thomas Andre.png',
+        unlockLevel: 70,
+        stageName: 'Stage 4 (S-Rank)',
+      ),
+      SoloAvatarModel(
+        name: 'Kaisel (Wyvern)',
+        title: 'Sky Shadow',
+        assetPath: 'assets/images/avatars/Kaisel (Wyvern).png',
+        unlockLevel: 80,
+        stageName: 'Stage 5 (Monarch Level)',
+      ),
+      SoloAvatarModel(
+        name: 'Grand Marshal Bellion',
+        title: 'Grand-Marshal',
+        assetPath: 'assets/images/avatars/Grand Marshal Bellion.png',
+        unlockLevel: 90,
+        stageName: 'Stage 5 (Monarch Level)',
+      ),
+      SoloAvatarModel(
+        name: 'Shadow Monarch Jinwoo',
+        title: 'Monarch of Shadows',
+        assetPath: 'assets/images/avatars/Sung Jinwoo.png',
+        unlockLevel: 100,
+        stageName: 'Stage 5 (Monarch Level)',
+      ),
+    ];
 
-  void updateProfileImage(String? path) {
-    _profileImagePath = path;
-    _currentAvatarAsset = null;
-    _saveData();
-    notifyListeners();
+    return allAvatars
+        .map(
+          (a) => SoloAvatarModel(
+            name: a.name,
+            title: a.title,
+            assetPath: a.assetPath,
+            unlockLevel: a.unlockLevel,
+            stageName: a.stageName,
+            isLocked: _level < a.unlockLevel,
+          ),
+        )
+        .toList();
   }
 
   void updateAvatarAsset(String assetPath) {
     _currentAvatarAsset = assetPath;
-    _profileImagePath = null;
     _saveData();
     notifyListeners();
   }
+
+  void setAvatarAsset(String assetPath) => updateAvatarAsset(assetPath);
 
   // --- Leveling System ---
   int _level = 1;
@@ -96,7 +183,6 @@ class PlayerDataManager with ChangeNotifier {
   double _mp = -1.0;
   double _maxMp = 100.0;
 
-  // --- Independent Recovery Map ---
   final Map<String, double> recoveryRates = {
     'Meat': 0.50,
     'Fruits': 0.30,
@@ -112,22 +198,16 @@ class PlayerDataManager with ChangeNotifier {
       final multiplier = recoveryRates[category]!;
       _hp = (_hp + (_maxHp * multiplier)).clamp(0.0, _maxHp);
       _isHpExhausted = _hp <= 0;
-
-      // Trigger animation flag
       _isHpRecovering = true;
       notifyListeners();
-
-      // Reset animation flag after a delay
       Timer(const Duration(seconds: 2), () {
         _isHpRecovering = false;
         notifyListeners();
       });
-
       _saveData();
     }
   }
 
-  // Legacy support for food items
   final Map<String, int> foodValues = {
     'Meat': 50,
     'Potion': 100,
@@ -147,95 +227,114 @@ class PlayerDataManager with ChangeNotifier {
   bool recoverHpWithFood(String foodName) {
     final normalizedFood = foodName.trim();
     String? matchedKey;
-
     for (var key in foodValues.keys) {
       if (key.toLowerCase() == normalizedFood.toLowerCase()) {
         matchedKey = key;
         break;
       }
     }
-
     if (matchedKey != null && _foodCollection.contains(matchedKey)) {
       _hp = (_hp + foodValues[matchedKey]!).clamp(0.0, _maxHp);
       _isHpExhausted = _hp <= 0;
-
       _isHpRecovering = true;
       notifyListeners();
-
       Timer(const Duration(seconds: 2), () {
         _isHpRecovering = false;
         notifyListeners();
       });
-
       _saveData();
       return true;
     }
     return false;
   }
 
-  // --- Level Up Stats tracking for Overlay ---
   int _prevLevel = 1;
   double _prevMaxHp = 50.0;
-
   Timer? _hpDepletionTimer;
   bool _showLevelUpOverlay = false;
   bool _isHpExhausted = false;
 
-  // --- Job Change Logic ---
   bool _showJobChangeOverlay = false;
   String _pendingJobTitle = '';
   Color _pendingJobColor = Colors.white;
   String _pendingJobDescription = '';
 
-  // Job Change Quest State
   bool _isJobQuestActive = false;
   DateTime? _jobQuestDeadline;
   int? _jobQuestTriggerLevel;
   bool _showJobQuestOverlay = false;
   bool _showJobQuestSuccessOverlay = false;
 
-  String _pendingJobQuestTitle = '';
-  String _pendingJobQuestDescription = '';
-
   bool get isJobQuestActive => _isJobQuestActive;
   DateTime? get jobQuestDeadline => _jobQuestDeadline;
   bool get showJobQuestOverlay => _showJobQuestOverlay;
   bool get showJobQuestSuccessOverlay => _showJobQuestSuccessOverlay;
-  String get pendingJobQuestTitle => _pendingJobQuestTitle;
-  String get pendingJobQuestDescription => _pendingJobQuestDescription;
 
-  // Persistent Flags for One-Time Notifications
+  // Mapping Matrix for Job Quest UI configurations
+  Map<String, dynamic> get currentJobQuestConfig {
+    final level = _jobQuestTriggerLevel ?? _level;
+    if (level <= 40) {
+      return {
+        'header': '[ JOB CHANGE QUEST: NECROMANCER ]',
+        'description':
+            'A quest has arrived to test your worthiness. Do you accept the trial to transcend the title of PLAYER and claim control over the dead?',
+        'color': const Color(0xFFFF0033), // Neon Crimson Red
+        'buttonText': 'ACCEPT',
+      };
+    } else if (level <= 65) {
+      return {
+        'header': '[ JOB CHANGE QUEST: SHADOW LORD ]',
+        'description':
+            'Command the legions of the fallen. Do you accept the trial to transcend the title of NECROMANCER and ascend as the SHADOW LORD?',
+        'color': const Color(0xFF9D00FF), // Intense Deep Violet
+        'buttonText': 'CLAIM POWER',
+      };
+    } else {
+      return {
+        'header': '[ JOB CHANGE QUEST: THE MONARCH OF SHADOWS ]',
+        'description':
+            'The final throne awaits. Do you accept the ultimate trial to transcend the title of SHADOW LORD and become the true MONARCH OF SHADOWS?',
+        'color': const Color(0xFF00D1FF), // Electric Cyan
+        'buttonText': 'ASCEND THE THRONE',
+      };
+    }
+  }
+
   bool _hasReachedNecromancer = false;
   bool _hasReachedShadowLord = false;
   bool _hasReachedShadowMonarch = false;
   bool _hasReachedMonarchOfShadows = false;
 
-  // --- Stat Allocation System ---
   int _strBase = 18;
-  int _strAdded = 0;
   int _vitBase = 13;
-  int _vitAdded = 0;
   int _agilityBase = 15;
-  int _agiAdded = 0;
   int _intBase = 11;
+  int _strAdded = 0;
+  int _vitAdded = 0;
+  int _agiAdded = 0;
   int _intAdded = 0;
 
   bool _showInsufficientPointsOverlay = false;
   bool _showPointsExhaustedOverlay = false;
 
-  // --- Inventory & Shop Logic ---
   final List<String> _ownedItemIds = [];
   String? _equippedWeaponId;
   String? _equippedArmorId;
 
-  // --- Logic Fix: State Lock for Quests ---
   bool _isQuestActive = false;
+  int _dailyQuestsCompleted = 0;
+  bool _showQuestClaimOverlay = false;
+  SettingsProvider? _settingsProvider;
 
-  // --- Overlay & Tips Logic ---
-  final bool _showQuestClaimOverlay = false;
+  void updateSettings(SettingsProvider settings) {
+    _settingsProvider = settings;
+    if (_settingsProvider?.debugMode == true && _isJobQuestActive) {
+      _checkJobQuestTimer();
+    }
+    notifyListeners();
+  }
+
   String _currentTip = '';
-
-  // Tips for Notification
   final List<String> _tips = [
     'Rest 30–60 seconds between sets.',
     'Stay consistent rather than perfect.',
@@ -259,12 +358,10 @@ class PlayerDataManager with ChangeNotifier {
   void _checkJobQuestTimer() {
     if (_isJobQuestActive && _jobQuestDeadline != null) {
       if (DateTime.now().isAfter(_jobQuestDeadline!)) {
-        // Quest Failed
-        _failJobQuest();
+        completeJobQuest();
       } else {
-        // Start a timer to fail it when deadline is reached
         Timer(_jobQuestDeadline!.difference(DateTime.now()), () {
-          _failJobQuest();
+          _checkJobQuestTimer();
         });
       }
     }
@@ -285,44 +382,30 @@ class PlayerDataManager with ChangeNotifier {
       _isStatPackageApplied = prefs.getBool('stat_package_applied') ?? false;
       _level = prefs.getInt('player_level') ?? 1;
       _manaCrystals = prefs.getInt('player_mana_crystals') ?? 12500;
-
-      // Updated XP Cap Calculation
       _maxXp = (_level * 100) * 1.5;
       _currentXp = prefs.getDouble('player_xp') ?? 0.0;
-
       _strBase = prefs.getInt('player_str') ?? 18;
       _vitBase = prefs.getInt('player_vit') ?? 13;
       _agilityBase = prefs.getInt('player_agi') ?? 15;
       _intBase = prefs.getInt('player_int') ?? 11;
       _availableStatPoints = prefs.getInt('player_stat_points') ?? 5;
-
       _hp = prefs.getDouble('player_hp') ?? -1.0;
       _mp = prefs.getDouble('player_mp') ?? -1.0;
-
       _hasReachedNecromancer = prefs.getBool('reached_necromancer') ?? false;
       _hasReachedShadowLord = prefs.getBool('reached_shadow_lord') ?? false;
       _hasReachedShadowMonarch =
           prefs.getBool('reached_shadow_monarch') ?? false;
       _hasReachedMonarchOfShadows =
           prefs.getBool('reached_monarch_of_shadows') ?? false;
-
       _isJobQuestActive = prefs.getBool('is_job_quest_active') ?? false;
       final deadlineStr = prefs.getString('job_quest_deadline');
-      if (deadlineStr != null) {
-        _jobQuestDeadline = DateTime.parse(deadlineStr);
-      }
+      if (deadlineStr != null) _jobQuestDeadline = DateTime.parse(deadlineStr);
       _jobQuestTriggerLevel = prefs.getInt('job_quest_trigger_level');
-
       _ownedItemIds.clear();
       _ownedItemIds.addAll(prefs.getStringList('player_owned_items') ?? []);
       _equippedWeaponId = prefs.getString('player_equipped_weapon');
       _equippedArmorId = prefs.getString('player_equipped_armor');
-
-      _profileImagePath = prefs.getString('player_profile_image_path');
-      _currentAvatarAsset =
-          prefs.getString('player_avatar_asset') ??
-          'assets/images/avatars/jinwoo_d.png';
-
+      _currentAvatarAsset = prefs.getString('player_avatar_asset');
       notifyListeners();
     } catch (e) {
       debugPrint("Error loading player data: $e");
@@ -346,7 +429,6 @@ class PlayerDataManager with ChangeNotifier {
       await prefs.setInt('player_stat_points', _availableStatPoints);
       await prefs.setInt('player_mana_crystals', _manaCrystals);
       await prefs.setStringList('player_owned_items', _ownedItemIds);
-
       await prefs.setBool('reached_necromancer', _hasReachedNecromancer);
       await prefs.setBool('reached_shadow_lord', _hasReachedShadowLord);
       await prefs.setBool('reached_shadow_monarch', _hasReachedShadowMonarch);
@@ -354,7 +436,6 @@ class PlayerDataManager with ChangeNotifier {
         'reached_monarch_of_shadows',
         _hasReachedMonarchOfShadows,
       );
-
       await prefs.setBool('is_job_quest_active', _isJobQuestActive);
       if (_jobQuestDeadline != null) {
         await prefs.setString(
@@ -369,29 +450,14 @@ class PlayerDataManager with ChangeNotifier {
       } else {
         await prefs.remove('job_quest_trigger_level');
       }
-
       if (_equippedWeaponId != null) {
         await prefs.setString('player_equipped_weapon', _equippedWeaponId!);
-      } else {
-        await prefs.remove('player_equipped_weapon');
       }
-
       if (_equippedArmorId != null) {
         await prefs.setString('player_equipped_armor', _equippedArmorId!);
-      } else {
-        await prefs.remove('player_equipped_armor');
       }
-
-      if (_profileImagePath != null) {
-        await prefs.setString('player_profile_image_path', _profileImagePath!);
-      } else {
-        await prefs.remove('player_profile_image_path');
-      }
-
       if (_currentAvatarAsset != null) {
         await prefs.setString('player_avatar_asset', _currentAvatarAsset!);
-      } else {
-        await prefs.remove('player_avatar_asset');
       }
     } catch (e) {
       debugPrint("Error saving player data: $e");
@@ -418,20 +484,15 @@ class PlayerDataManager with ChangeNotifier {
   List<ShopItem> get purchasedItems => ShopRepository.items
       .where((item) => _ownedItemIds.contains(item.id))
       .toList();
-
   bool isItemOwned(String itemId) => _ownedItemIds.contains(itemId);
   bool canAfford(int amount) => _manaCrystals >= amount;
 
   void _recalculateStats() {
     _maxHp = 50 + (_level * 13.05);
     _maxMp = 100 + (_level * 15.0);
-    _maxXp = (_level * 100) * 1.5; // Dynamic XP Cap Formula
-    if (_hp == -1.0) {
-      _hp = _maxHp;
-    }
-    if (_mp == -1.0) {
-      _mp = _maxMp;
-    }
+    _maxXp = (_level * 100) * 1.5;
+    if (_hp == -1.0) _hp = _maxHp;
+    if (_mp == -1.0) _mp = _maxMp;
     _hp = _hp.clamp(0.0, _maxHp);
     _mp = _mp.clamp(0.0, _maxMp);
   }
@@ -498,21 +559,15 @@ class PlayerDataManager with ChangeNotifier {
 
   String get questHeaderDescription {
     String jobTitle = _getJobTitle(_level);
-    if (jobTitle == 'PLAYER') {
-      return 'BASIC CONDITIONING';
-    }
-    if (jobTitle == 'NECROMANCER') {
-      return 'UNDEAD ENDURANCE TRAINING';
-    }
-    if (jobTitle == 'SHADOW LORD' || jobTitle == 'SHADOW MONARCH') {
+    if (jobTitle == 'PLAYER') return 'BASIC CONDITIONING';
+    if (jobTitle == 'NECROMANCER') return 'UNDEAD ENDURANCE TRAINING';
+    if (jobTitle == 'SHADOW LORD' || jobTitle == 'SHADOW MONARCH')
       return 'SHADOW TRAINING';
-    }
     return 'ABSOLUTE MONARCH CONDITIONING';
   }
 
   int get questXpReward => (10 * pow(1.12, _level)).round();
   int get questManaCrystalReward => (50 * pow(1.12, _level - 1)).round();
-
   String get rankDescription => "You have evolved into a\n$_rank";
 
   void setQuestActive(bool active) {
@@ -523,35 +578,35 @@ class PlayerDataManager with ChangeNotifier {
   String claimQuestRewards(int xpReward, int mcReward) {
     _manaCrystals += mcReward;
     _currentXp += xpReward;
+    _dailyQuestsCompleted++;
     _prevLevel = _level;
     _prevMaxHp = _maxHp;
+    _processLevelUp();
+    _currentTip = _tips[Random().nextInt(_tips.length)];
+    return _currentTip;
+  }
 
+  void _processLevelUp() {
     bool leveledUp = false;
     String oldRank = _rank;
-
-    // --- Dynamic Leveling Logic with XP Carry-Over ---
     while (_currentXp >= _maxXp) {
-      // Check for Level Lock
-      if (_level == 40 || _level == 50 || _level == 80) {
+      if (_level == 40 || _level == 65 || _level == 100) {
         if (!_isJobQuestActive && !_canAutoAdvance(_level)) {
-          // Trigger Job Quest
           _startJobQuest(_level);
-          break; // Stay at current level
+          break;
         } else if (_isJobQuestActive) {
-          // Stay at current level until quest finished
           break;
         }
       }
-
       _currentXp -= _maxXp;
       _level++;
       leveledUp = true;
-      _maxXp = (_level * 100) * 1.5; // Recalculate cap for the next level
+      _maxXp = (_level * 100) * 1.5;
       _availableStatPoints += 5;
       _showLevelUpOverlay = true;
 
-      // Only check automatic evolutions (like 81+) if they don't have a quest lock
-      if (_level == 81 && !_hasReachedMonarchOfShadows) {
+      // Automatic evolution check for post-milestone transitions
+      if (_level == 101 && !_hasReachedMonarchOfShadows) {
         _hasReachedMonarchOfShadows = true;
         _triggerJobChange(
           "THE MONARCH OF SHADOWS",
@@ -560,48 +615,33 @@ class PlayerDataManager with ChangeNotifier {
         );
       }
     }
-
     _recalculateStats();
     if (leveledUp) {
       _hp = _maxHp;
       _mp = _maxMp;
       _rank = _getRankName(_level);
-      if (_rank != oldRank) {
-        _showRankUpOverlay = true;
-      }
+      if (_rank != oldRank) _showRankUpOverlay = true;
     }
-
     _saveData();
     notifyListeners();
-    _currentTip = _tips[Random().nextInt(_tips.length)];
-    return _currentTip;
   }
 
   bool _canAutoAdvance(int level) {
     if (level == 40) return _hasReachedNecromancer;
-    if (level == 50) return _hasReachedShadowLord;
-    if (level == 80) return _hasReachedShadowMonarch;
+    if (level == 65) return _hasReachedShadowLord;
+    if (level == 100) return _hasReachedShadowMonarch;
     return true;
   }
 
   void _startJobQuest(int level) {
     _isJobQuestActive = true;
-    _jobQuestDeadline = DateTime.now().add(const Duration(hours: 72));
+    _dailyQuestsCompleted = 0;
+    final bool isDebug = _settingsProvider?.debugMode ?? false;
+    final Duration duration = isDebug
+        ? const Duration(seconds: 2)
+        : const Duration(hours: 72);
+    _jobQuestDeadline = DateTime.now().add(duration);
     _jobQuestTriggerLevel = level;
-
-    if (level == 40) {
-      _pendingJobQuestTitle = '[ JOB CHANGE QUEST: NECROMANCER ]';
-      _pendingJobQuestDescription =
-          'A quest has arrived to test your worthiness. Accept the trial to transcend the title of PLAYER?';
-    } else if (level == 50) {
-      _pendingJobQuestTitle = '[ JOB CHANGE QUEST: SHADOW LORD ]';
-      _pendingJobQuestDescription =
-          'A quest has arrived to test your worthiness. Accept the trial to transcend the title of NECROMANCER?';
-    } else if (level == 80) {
-      _pendingJobQuestTitle = '[ JOB CHANGE QUEST: SHADOW MONARCH ]';
-      _pendingJobQuestDescription =
-          'A quest has arrived to test your worthiness. Accept the trial to transcend the title of SHADOW LORD?';
-    }
 
     _showJobQuestOverlay = true;
     _saveData();
@@ -615,13 +655,16 @@ class PlayerDataManager with ChangeNotifier {
 
   void completeJobQuest() {
     if (!_isJobQuestActive || _jobQuestTriggerLevel == null) return;
+    final bool isDebug = _settingsProvider?.debugMode ?? false;
+    if (!isDebug && _dailyQuestsCompleted < 8) {
+      _failJobQuest();
+      return;
+    }
     int triggerLevel = _jobQuestTriggerLevel!;
-
     _isJobQuestActive = false;
     _jobQuestDeadline = null;
     _jobQuestTriggerLevel = null;
     _showJobQuestSuccessOverlay = true;
-
     if (triggerLevel == 40) {
       _hasReachedNecromancer = true;
       _triggerJobChange(
@@ -629,14 +672,14 @@ class PlayerDataManager with ChangeNotifier {
         const Color(0xFF9D00FF),
         "A dark path has chosen you. You can now extract shadows from the fallen.",
       );
-    } else if (triggerLevel == 50) {
+    } else if (triggerLevel == 65) {
       _hasReachedShadowLord = true;
       _triggerJobChange(
         "SHADOW LORD",
         const Color(0xFF7A00FF),
         "Commanding the spirits of the fallen, you have earned the title of Shadow Lord.",
       );
-    } else if (triggerLevel == 80) {
+    } else if (triggerLevel == 100) {
       _hasReachedShadowMonarch = true;
       _triggerJobChange(
         "SHADOW MONARCH",
@@ -644,8 +687,8 @@ class PlayerDataManager with ChangeNotifier {
         "The power of death is yours to command. Rise as the true ruler of the abyss.",
       );
     }
-
     _saveData();
+    _processLevelUp();
     notifyListeners();
   }
 
@@ -662,12 +705,8 @@ class PlayerDataManager with ChangeNotifier {
   }
 
   void updateProfile({String? name, String? title}) {
-    if (name != null) {
-      _name = name;
-    }
-    if (title != null) {
-      _title = title;
-    }
+    if (name != null) _name = name;
+    if (title != null) _title = title;
     _saveData();
     notifyListeners();
   }
@@ -702,7 +741,6 @@ class PlayerDataManager with ChangeNotifier {
   double get currentXp => _currentXp;
   double get maxXp => _maxXp;
   int get availableStatPoints => _availableStatPoints;
-
   int get strengthAdded => _strAdded;
   int get vitalityAdded => _vitAdded;
   int get agilityAdded => _agiAdded;
@@ -751,9 +789,7 @@ class PlayerDataManager with ChangeNotifier {
         break;
     }
     _availableStatPoints--;
-    if (_availableStatPoints == 0) {
-      _showPointsExhaustedOverlay = true;
-    }
+    if (_availableStatPoints == 0) _showPointsExhaustedOverlay = true;
     notifyListeners();
   }
 
@@ -761,7 +797,6 @@ class PlayerDataManager with ChangeNotifier {
   bool get isHpExhausted => _isHpExhausted;
   bool get showInsufficientPointsOverlay => _showInsufficientPointsOverlay;
   bool get showPointsExhaustedOverlay => _showPointsExhaustedOverlay;
-
   void dismissInsufficientPoints() {
     _showInsufficientPointsOverlay = false;
     notifyListeners();
@@ -798,7 +833,6 @@ class PlayerDataManager with ChangeNotifier {
 
   String getQuestDifficulty(String id, String baseGoal) {
     if (!_isJobQuestActive) return baseGoal;
-
     return baseGoal.replaceAllMapped(RegExp(r'\d+'), (match) {
       int value = int.parse(match.group(0)!);
       return (value * 2).toString();
@@ -807,9 +841,9 @@ class PlayerDataManager with ChangeNotifier {
 
   double get tierProgress {
     if (!_hasReachedNecromancer) return (_level - 1) / (40 - 1);
-    if (!_hasReachedShadowLord) return (_level - 40) / (50 - 40);
-    if (!_hasReachedShadowMonarch) return (_level - 50) / (79 - 50);
-    return (_level - 80) / (125 - 80);
+    if (!_hasReachedShadowLord) return (_level - 40) / (65 - 40);
+    if (!_hasReachedShadowMonarch) return (_level - 65) / (99 - 65);
+    return (_level - 100) / (125 - 100);
   }
 
   String get tierName {
@@ -819,14 +853,14 @@ class PlayerDataManager with ChangeNotifier {
     return "MONARCH";
   }
 
-  bool get isAtMilestone => _level == 40 || _level == 50 || _level == 80;
+  bool get isAtMilestone => _level == 40 || _level == 65 || _level == 100;
 
   Future<void> _syncBackgroundDepletion() async {}
   void _startHpDepletion() {
     _hpDepletionTimer?.cancel();
     _hpDepletionTimer = Timer.periodic(const Duration(minutes: 1), (timer) {
       if (_hp > 0) {
-        _hp -= 0.1; // Simple depletion logic for now
+        _hp -= 0.1;
         if (_hp <= 0) {
           _hp = 0;
           _isHpExhausted = true;
@@ -870,7 +904,6 @@ class PlayerDataManager with ChangeNotifier {
     super.dispose();
   }
 
-  // Getters for unused private fields
   bool get showQuestClaimOverlay => _showQuestClaimOverlay;
   String get currentTip => _currentTip;
 }

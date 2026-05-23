@@ -16,7 +16,10 @@ void main() {
           create: (_) => QuestTimerProvider(),
           update: (_, settings, timer) => timer!..updateSettings(settings),
         ),
-        ChangeNotifierProvider(create: (_) => PlayerDataManager()),
+        ChangeNotifierProxyProvider<SettingsProvider, PlayerDataManager>(
+          create: (_) => PlayerDataManager(),
+          update: (_, settings, player) => player!..updateSettings(settings),
+        ),
         ChangeNotifierProvider(create: (_) => StatsProvider()),
       ],
       child: const ShadowRoutineApp(),

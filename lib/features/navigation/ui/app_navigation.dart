@@ -15,8 +15,25 @@ class AppNavigation extends StatefulWidget {
   State<AppNavigation> createState() => _AppNavigationState();
 }
 
-class _AppNavigationState extends State<AppNavigation> {
+class _AppNavigationState extends State<AppNavigation>
+    with TickerProviderStateMixin {
   int _selectedIndex = 0;
+  late AnimationController _pulsateController;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulsateController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 1),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _pulsateController.dispose();
+    super.dispose();
+  }
 
   final List<Widget> _screens = [
     const DashboardScreen(),
@@ -48,45 +65,25 @@ class _AppNavigationState extends State<AppNavigation> {
         children: [
           IndexedStack(index: _selectedIndex, children: _screens),
 
-          // GLOBAL LEVEL UP OVERLAY
+          // UNIFIED OVERLAY SYSTEM (Prevents Overlapping)
           Consumer<PlayerDataManager>(
             builder: (context, manager, child) {
-              if (!manager.showLevelUpOverlay) return const SizedBox.shrink();
-              return _buildGlobalLevelUpOverlay(context, manager);
-            },
-          ),
-
-          // GLOBAL RANK UP OVERLAY
-          Consumer<PlayerDataManager>(
-            builder: (context, manager, child) {
-              if (!manager.showRankUpOverlay) return const SizedBox.shrink();
-              return _buildGlobalRankUpOverlay(context, manager);
-            },
-          ),
-
-          // GLOBAL JOB CHANGE OVERLAY
-          Consumer<PlayerDataManager>(
-            builder: (context, manager, child) {
-              if (!manager.showJobChangeOverlay) return const SizedBox.shrink();
-              return _buildGlobalJobChangeOverlay(context, manager);
-            },
-          ),
-
-          // JOB CHANGE QUEST OVERLAY
-          Consumer<PlayerDataManager>(
-            builder: (context, manager, child) {
-              if (!manager.showJobQuestOverlay) return const SizedBox.shrink();
-              return _buildJobQuestOverlay(context, manager);
-            },
-          ),
-
-          // JOB CHANGE SUCCESS OVERLAY
-          Consumer<PlayerDataManager>(
-            builder: (context, manager, child) {
-              if (!manager.showJobQuestSuccessOverlay) {
-                return const SizedBox.shrink();
+              if (manager.showJobQuestOverlay) {
+                return _buildJobQuestOverlay(context, manager);
               }
-              return _buildJobQuestSuccessOverlay(context, manager);
+              if (manager.showJobQuestSuccessOverlay) {
+                return _buildJobQuestSuccessOverlay(context, manager);
+              }
+              if (manager.showJobChangeOverlay) {
+                return _buildGlobalJobChangeOverlay(context, manager);
+              }
+              if (manager.showRankUpOverlay) {
+                return _buildGlobalRankUpOverlay(context, manager);
+              }
+              if (manager.showLevelUpOverlay) {
+                return _buildGlobalLevelUpOverlay(context, manager);
+              }
+              return const SizedBox.shrink();
             },
           ),
         ],
@@ -567,76 +564,102 @@ class _AppNavigationState extends State<AppNavigation> {
     BuildContext context,
     PlayerDataManager manager,
   ) {
+    final config = manager.currentJobQuestConfig;
+    final Color themeColor = config['color'];
+
     return Container(
       color: Colors.black.withValues(alpha: 0.98),
       width: double.infinity,
       height: double.infinity,
       child: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-              decoration: BoxDecoration(
-                color: Colors.black,
-                border: Border.all(color: const Color(0xFFFF0000), width: 1.5),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Text(
-                manager.pendingJobQuestTitle,
-                style: const TextStyle(
-                  color: Color(0xFFFF0000),
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 2,
-                  fontSize: 12,
-                ),
-              ),
-            ),
-            const SizedBox(height: 40),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 40),
-              child: Text(
-                manager.pendingJobQuestDescription,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w500,
-                  height: 1.5,
-                ),
-              ),
-            ),
-            const SizedBox(height: 60),
-            GestureDetector(
-              onTap: () => manager.acceptJobQuest(),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 60,
-                  vertical: 18,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.black,
-                  border: Border.all(color: const Color(0xFFFF0000), width: 2),
-                  borderRadius: BorderRadius.circular(8),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFFFF0000).withValues(alpha: 0.4),
-                      blurRadius: 15,
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 30),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AnimatedBuilder(
+                  animation: _pulsateController,
+                  builder: (context, child) {
+                    return Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black,
+                        border: Border.all(
+                          color: themeColor,
+                          width: 2.0 + (_pulsateController.value * 2.0),
+                        ),
+                        borderRadius: BorderRadius.circular(4),
+                        boxShadow: [
+                          BoxShadow(
+                            color: themeColor.withValues(alpha: 0.6),
+                            blurRadius: 15 * _pulsateController.value,
+                            spreadRadius: 2,
+                          ),
+                        ],
+                      ),
+                      child: child,
+                    );
+                  },
+                  child: Text(
+                    config['header'],
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: themeColor,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 2,
+                      fontSize: 14,
                     ),
-                  ],
-                ),
-                child: const Text(
-                  "ACCEPT",
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 3,
-                    fontSize: 16,
                   ),
                 ),
-              ),
+                const SizedBox(height: 50),
+                Text(
+                  config['description'],
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w500,
+                    height: 1.6,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+                const SizedBox(height: 80),
+                GestureDetector(
+                  onTap: () => manager.acceptJobQuest(),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 20),
+                    decoration: BoxDecoration(
+                      color: Colors.black,
+                      border: Border.all(color: themeColor, width: 2.5),
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: [
+                        BoxShadow(
+                          color: themeColor.withValues(alpha: 0.4),
+                          blurRadius: 20,
+                        ),
+                      ],
+                    ),
+                    child: Center(
+                      child: Text(
+                        config['buttonText'],
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 4,
+                          fontSize: 18,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -654,15 +677,44 @@ class _AppNavigationState extends State<AppNavigation> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Text(
-              '[ JOB CHANGE COMPLETE ]',
-              style: TextStyle(
-                color: Color(0xFF9D00FF),
-                fontSize: 32,
-                fontWeight: FontWeight.w900,
-                fontStyle: FontStyle.italic,
-                shadows: [Shadow(color: Color(0xFF9D00FF), blurRadius: 25)],
-              ),
+            Column(
+              children: [
+                Text(
+                  'JOB CHANGE',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: const Color(0xFF9D00FF),
+                    fontSize: 32,
+                    fontWeight: FontWeight.w900,
+                    fontStyle: FontStyle.italic,
+                    letterSpacing: 2,
+                    shadows: [
+                      Shadow(
+                        color: const Color(0xFF9D00FF).withValues(alpha: 0.8),
+                        blurRadius: 20,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  'COMPLETE',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: const Color(0xFF9D00FF),
+                    fontSize: 44,
+                    fontWeight: FontWeight.w900,
+                    fontStyle: FontStyle.italic,
+                    letterSpacing: 4,
+                    shadows: [
+                      Shadow(
+                        color: const Color(0xFF9D00FF).withValues(alpha: 0.8),
+                        blurRadius: 30,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 40),
             const Text(

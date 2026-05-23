@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/providers/player_data_manager.dart';
@@ -199,7 +198,7 @@ class _ProfilePageState extends State<ProfilePage> {
   ) {
     return Center(
       child: InkWell(
-        onTap: () => AvatarSelector.pickImageFromGallery(context),
+        onTap: () => AvatarSelector.showCharacterGrid(context),
         child: Stack(
           alignment: Alignment.center,
           children: [
@@ -235,14 +234,7 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Widget _buildAvatarImage(PlayerDataManager playerData) {
-    if (playerData.profileImagePath != null) {
-      return Image.file(
-        File(playerData.profileImagePath!),
-        fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) =>
-            const Icon(Icons.person, color: Colors.white24, size: 60),
-      );
-    } else if (playerData.currentAvatarAsset != null) {
+    if (playerData.currentAvatarAsset != null) {
       return Image.asset(
         playerData.currentAvatarAsset!,
         fit: BoxFit.cover,
@@ -432,6 +424,21 @@ class _ProfilePageState extends State<ProfilePage> {
                 context.read<PlayerDataManager>().updateProfile(
                   name: _nameController.text,
                   title: _selectedTitle,
+                );
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: const Text(
+                      '[ DATA SYNCHRONIZED ]',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.5,
+                      ),
+                    ),
+                    backgroundColor: color.withValues(alpha: 0.9),
+                    duration: const Duration(seconds: 1),
+                    behavior: SnackBarBehavior.floating,
+                  ),
                 );
                 Navigator.pop(context);
               },
