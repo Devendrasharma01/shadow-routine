@@ -3,10 +3,17 @@ import 'package:provider/provider.dart';
 import '../data/quest_list.dart';
 import '../logic/quest_timer_provider.dart';
 import '../../../core/providers/player_data_manager.dart';
+import '../../status/logic/user_provider.dart';
+import 'widgets/weekly_streak_banner.dart';
 
-class QuestsScreen extends StatelessWidget {
+class QuestsScreen extends StatefulWidget {
   const QuestsScreen({super.key});
 
+  @override
+  State<QuestsScreen> createState() => _QuestsScreenState();
+}
+
+class _QuestsScreenState extends State<QuestsScreen> {
   @override
   Widget build(BuildContext context) {
     return Consumer<PlayerDataManager>(
@@ -29,6 +36,7 @@ class QuestsScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _buildHeader(daySubtitle),
+                const WeeklyStreakBanner(),
                 Expanded(
                   child: ListView.builder(
                     physics: const BouncingScrollPhysics(),
@@ -96,6 +104,7 @@ class QuestActionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final timerProvider = Provider.of<QuestTimerProvider>(context);
     final playerData = Provider.of<PlayerDataManager>(context);
+    final userProvider = Provider.of<UserProvider>(context, listen: false);
 
     final questState = timerProvider.getQuestState(quest.id);
     final isRunning = questState == QuestState.running;
@@ -108,7 +117,7 @@ class QuestActionCard extends StatelessWidget {
 
     // Dynamic goal based on Job
     final dynamicGoal = playerData.getQuestDifficulty(quest.id, quest.goal);
-    final xpReward = playerData.questXpReward;
+    final finalXPReward = playerData.questXpReward;
     final mcReward = playerData.questManaCrystalReward;
 
     return Container(
@@ -172,7 +181,10 @@ class QuestActionCard extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  _buildRewardTag('+$xpReward XP', const Color(0xFF00FF94)),
+                  _buildRewardTag(
+                    '+$finalXPReward XP',
+                    const Color(0xFF00FF94),
+                  ),
                   const SizedBox(height: 4),
                   _buildRewardTag('+$mcReward MC', const Color(0xFF00E5FF)),
                 ],
@@ -247,13 +259,29 @@ class QuestActionCard extends StatelessWidget {
                 isActive: isFinished,
                 onTap: () {
                   timerProvider.markAsCompleted(quest.id);
+
+                  // Update UserProvider with current completion state
+                  final totalQuests =
+                      (playerData.dayType == 1 ? day1Quests : day2Quests)
+                          .length;
+                  userProvider.updateTaskCompletion(
+                    DateTime.now(),
+                    timerProvider.completedQuestsCount,
+                    totalQuests,
+                  );
+
                   // Trigger dynamic XP and Mana Crystals and get a random tip
                   final randomTip = playerData.claimQuestRewards(
-                    xpReward,
+                    finalXPReward,
                     mcReward,
                   );
                   // Show the high-fidelity completion overlay
-                  showQuestCompletionOverlay(context, randomTip, mcReward);
+                  showQuestCompletionOverlay(
+                    context,
+                    randomTip,
+                    finalXPReward,
+                    mcReward,
+                  );
                 },
               ),
             ],
@@ -330,9 +358,11 @@ class QuestActionCard extends StatelessWidget {
 void showQuestCompletionOverlay(
   BuildContext context,
   String tip,
+  int xpGained,
   int mcGained,
 ) {
   const neonBlue = Color(0xFF00E5FF);
+  const neonGreen = Color(0xFF00FF94);
   showGeneralDialog(
     context: context,
     barrierDismissible: false,
@@ -376,10 +406,21 @@ void showQuestCompletionOverlay(
               ),
               const SizedBox(height: 15),
               Text(
+                '+ $xpGained XP',
+                style: const TextStyle(
+                  color: neonGreen,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1.2,
+                  shadows: [Shadow(color: neonGreen, blurRadius: 10)],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
                 '+ $mcGained MC ACQUIRED',
                 style: const TextStyle(
                   color: neonBlue,
-                  fontSize: 24,
+                  fontSize: 20,
                   fontWeight: FontWeight.w900,
                   letterSpacing: 1.5,
                   shadows: [Shadow(color: neonBlue, blurRadius: 10)],

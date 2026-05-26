@@ -23,6 +23,9 @@ class QuestTimerProvider with ChangeNotifier {
   bool _isAnyQuestActive = false;
   bool get isAnyQuestActive => _isAnyQuestActive;
 
+  int get completedQuestsCount =>
+      _quests.values.where((q) => q.state == QuestState.completed).length;
+
   // Update settings provider reference
   void updateSettings(SettingsProvider settings) {
     _settingsProvider = settings;
