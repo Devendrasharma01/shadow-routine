@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../logic/settings_provider.dart';
 import '../../../core/providers/player_data_manager.dart';
+import '../../status/logic/user_provider.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -107,6 +108,7 @@ class SettingsScreen extends StatelessWidget {
           TextButton(
             onPressed: () {
               context.read<PlayerDataManager>().debugResetStats();
+              context.read<UserProvider>().hardReset();
               Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('System Reset Complete')),
