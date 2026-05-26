@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/log_storage_service.dart';
+import '../../quests/data/quest_list.dart';
+import '../../../data/models/quest_model.dart';
 
 class UserProvider with ChangeNotifier {
   Map<DateTime, bool> _streakData = {};
@@ -21,6 +23,13 @@ class UserProvider with ChangeNotifier {
 
   int get continuousStreakDays => _continuousStreakDays;
   bool get isRewardReadyToClaim => _isRewardReadyToClaim;
+
+  /// Universal Static Blueprint & Alternate Day Rotation
+  /// Returns 6 active daily tasks regardless of rotation
+  List<QuestModel> get dailyQuests {
+    final bool isDayOne = DateTime.now().day % 2 == 0;
+    return isDayOne ? day1Quests : day2Quests;
+  }
 
   void _evaluateRollingStreak() {
     final now = _normalizeDate(DateTime.now());
@@ -250,10 +259,6 @@ class UserProvider with ChangeNotifier {
     }
 
     return totalCycles;
-  }
-
-  bool _isSameDay(DateTime a, DateTime b) {
-    return a.year == b.year && a.month == b.month && a.day == b.day;
   }
 
   int get totalPerfectClears => _streakData.values.where((v) => v).length;

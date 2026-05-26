@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../data/quest_list.dart';
 import '../logic/quest_timer_provider.dart';
 import '../../../core/providers/player_data_manager.dart';
 import '../../status/logic/user_provider.dart';
@@ -16,10 +15,9 @@ class QuestsScreen extends StatefulWidget {
 class _QuestsScreenState extends State<QuestsScreen> {
   @override
   Widget build(BuildContext context) {
-    return Consumer<PlayerDataManager>(
-      builder: (context, playerData, child) {
-        // Alternate Logic: Even date = Day 1, Odd date = Day 2
-        final quests = playerData.dayType == 1 ? day1Quests : day2Quests;
+    return Consumer2<PlayerDataManager, UserProvider>(
+      builder: (context, playerData, userProvider, child) {
+        final quests = userProvider.dailyQuests;
         final daySubtitle = playerData.questHeaderDescription;
 
         return Scaffold(
@@ -261,13 +259,11 @@ class QuestActionCard extends StatelessWidget {
                   timerProvider.markAsCompleted(quest.id);
 
                   // Update UserProvider with current completion state
-                  final totalQuests =
-                      (playerData.dayType == 1 ? day1Quests : day2Quests)
-                          .length;
+                  // Now using the centralized dailyQuests list (6 tasks total)
                   userProvider.updateTaskCompletion(
                     DateTime.now(),
                     timerProvider.completedQuestsCount,
-                    totalQuests,
+                    userProvider.dailyQuests.length,
                   );
 
                   // Trigger dynamic XP and Mana Crystals and get a random tip

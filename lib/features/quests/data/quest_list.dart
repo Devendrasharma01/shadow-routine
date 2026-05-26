@@ -57,6 +57,17 @@ final List<QuestModel> day1Quests = [
     barGradient: [const Color(0xFF00D1FF), const Color(0xFF007BFF)],
     progressText: '0/3 Sets',
   ),
+  QuestModel(
+    id: 'meditation',
+    title: 'MEDITATION',
+    subtitle: '[MIND]',
+    goal: 'Sit quietly for 5–10 minutes',
+    description: 'Focus on breathing (inhale 4 sec, exhale 4 sec)',
+    icon: Icons.self_improvement,
+    glowColor: Colors.white38,
+    barGradient: [Colors.white10, Colors.white24],
+    progressText: '0/10 min',
+  ),
 ];
 
 final List<QuestModel> day2Quests = [
