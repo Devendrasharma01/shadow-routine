@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:provider/provider.dart';
 import '../../dashboard/ui/dashboard_screen.dart';
 import '../../quests/ui/quests_screen.dart';
+import '../../dungeon/ui/dungeon_screen.dart';
 import '../../shop_rewards/ui/shop_screen.dart';
 import '../../shop_rewards/ui/collection_screen.dart';
 import '../../../core/providers/player_data_manager.dart';
@@ -810,23 +811,6 @@ class _AppNavigationState extends State<AppNavigation>
 }
 
 // Placeholder Screens
-class DungeonScreen extends StatelessWidget {
-  const DungeonScreen({super.key});
-  @override
-  Widget build(BuildContext context) {
-    return const Center(
-      child: Text(
-        'System Alert: Dungeon Screen',
-        style: TextStyle(
-          color: Color(0xFF00D1FF),
-          fontSize: 18,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-    );
-  }
-}
-
 class GridPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {

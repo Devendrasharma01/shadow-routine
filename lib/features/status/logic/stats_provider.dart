@@ -7,13 +7,23 @@ class StatsProvider with ChangeNotifier {
   int _intelligence = 11;
   int _sense = 10;
 
-  int _availablePoints = 5; // Initial points for testing
+  // RPG Attributes
+  int _discipline = 0;
+  int _focus = 0;
+  int _willpower = 0;
+
+  int _availablePoints = 5;
 
   int get strength => _strength;
   int get vitality => _vitality;
   int get agility => _agility;
   int get intelligence => _intelligence;
   int get sense => _sense;
+
+  int get discipline => _discipline;
+  int get focus => _focus;
+  int get willpower => _willpower;
+
   int get availablePoints => _availablePoints;
 
   void incrementStat(String statName) {
@@ -39,6 +49,23 @@ class StatsProvider with ChangeNotifier {
         return;
     }
     _availablePoints--;
+    notifyListeners();
+  }
+
+  void addAttributeReward(Map<String, int> rewards) {
+    rewards.forEach((stat, value) {
+      switch (stat.toUpperCase()) {
+        case 'DISCIPLINE':
+          _discipline += value;
+          break;
+        case 'FOCUS':
+          _focus += value;
+          break;
+        case 'WILLPOWER':
+          _willpower += value;
+          break;
+      }
+    });
     notifyListeners();
   }
 

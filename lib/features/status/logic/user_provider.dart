@@ -3,6 +3,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/log_storage_service.dart';
 import '../../quests/data/quest_list.dart';
 import '../../../data/models/quest_model.dart';
+import '../../../data/models/habit_model.dart';
+import '../../../data/models/gym_gate_model.dart';
+import 'stats_provider.dart';
 
 class UserProvider with ChangeNotifier {
   Map<DateTime, bool> _streakData = {};
@@ -10,6 +13,9 @@ class UserProvider with ChangeNotifier {
   double _currentMultiplier = 1.0;
   int _continuousStreakDays = 0;
   bool _isRewardReadyToClaim = false;
+
+  final List<HabitModel> _customHabitsList = [];
+  final List<GymGateModel> _customGymList = [];
 
   UserProvider() {
     _initData();
@@ -262,6 +268,62 @@ class UserProvider with ChangeNotifier {
   }
 
   int get totalPerfectClears => _streakData.values.where((v) => v).length;
+
+  List<HabitModel> get customHabitsList => _customHabitsList;
+  List<HabitModel> get activeDailyHabits => _customHabitsList;
+  List<GymGateModel> get customGymList => _customGymList;
+
+  void addHabit(HabitModel habit) {
+    _customHabitsList.add(habit);
+    notifyListeners();
+  }
+
+  void updateHabit(HabitModel updatedHabit) {
+    final index = _customHabitsList.indexWhere((h) => h.id == updatedHabit.id);
+    if (index != -1) {
+      _customHabitsList[index] = updatedHabit;
+      notifyListeners();
+    }
+  }
+
+  void deleteHabit(String habitId) {
+    _customHabitsList.removeWhere((h) => h.id == habitId);
+    notifyListeners();
+  }
+
+  void addGymGate(GymGateModel gate) {
+    _customGymList.add(gate);
+    notifyListeners();
+  }
+
+  bool isHabitCompletedToday(String habitId) {
+    final habit = _customHabitsList.firstWhere((h) => h.id == habitId);
+    final today = _normalizeDate(DateTime.now());
+    return habit.completionDates.any((date) => _normalizeDate(date) == today);
+  }
+
+  void toggleHabitCompletion(String habitId, StatsProvider stats) {
+    final index = _customHabitsList.indexWhere((h) => h.id == habitId);
+    if (index != -1) {
+      final habit = _customHabitsList[index];
+      final today = _normalizeDate(DateTime.now());
+      final isCompleted = habit.completionDates.any(
+        (date) => _normalizeDate(date) == today,
+      );
+
+      List<DateTime> newDates = List.from(habit.completionDates);
+      if (isCompleted) {
+        newDates.removeWhere((date) => _normalizeDate(date) == today);
+      } else {
+        newDates.add(today);
+        // Award attributes only on completion
+        stats.addAttributeReward(habit.attributeRewards);
+      }
+
+      _customHabitsList[index] = habit.copyWith(completionDates: newDates);
+      notifyListeners();
+    }
+  }
 
   List<Map<String, dynamic>> get historicalLog {
     return _streakData.entries.map((e) {
