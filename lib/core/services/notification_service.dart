@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
@@ -14,6 +15,10 @@ class NotificationService {
 
   final FlutterLocalNotificationsPlugin _notificationsPlugin =
       FlutterLocalNotificationsPlugin();
+
+  final StreamController<String?> _notificationStream =
+      StreamController<String?>.broadcast();
+  Stream<String?> get notificationStream => _notificationStream.stream;
 
   Future<void> initialize() async {
     // 1. Initialize Timezones
@@ -33,7 +38,9 @@ class NotificationService {
     await _notificationsPlugin.initialize(
       settings: settings,
       onDidReceiveNotificationResponse: (NotificationResponse details) {
-        // Handle notification tap if needed
+        if (details.payload != null) {
+          _notificationStream.add(details.payload);
+        }
       },
     );
 
@@ -50,22 +57,47 @@ class NotificationService {
           AndroidFlutterLocalNotificationsPlugin
         >()
         ?.requestExactAlarmsPermission();
+
+    // Request Full-Screen Intent Permission for Android 14+
+    final androidPlugin = _notificationsPlugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    if (androidPlugin != null) {
+      await androidPlugin.requestFullScreenIntentPermission();
+    }
+  }
+
+  Future<NotificationAppLaunchDetails?>
+  getNotificationAppLaunchDetails() async {
+    return await _notificationsPlugin.getNotificationAppLaunchDetails();
   }
 
   Future<void> scheduleHabitNotification(HabitModel habit) async {
-    if (habit.reminderTime == null) return;
+    if (habit.isIntervalHabit) {
+      await _scheduleIntervalNotifications(habit);
+      return;
+    }
+
+    if (habit.reminderTime == null) {
+      return;
+    }
 
     final int habitId = int.parse(habit.id.substring(habit.id.length - 8));
 
     const AndroidNotificationDetails androidDetails =
         AndroidNotificationDetails(
-          'shadow_routine_habits',
-          'System Daily Protocols',
-          channelDescription: 'Reminders for your daily habits and routine',
+          'shadow_system_warning_v2', // Changed ID to force refresh
+          'System Urgent Warnings',
+          channelDescription:
+              'System-level alerts for critical daily protocols',
           importance: Importance.max,
           priority: Priority.high,
           playSound: true,
           enableVibration: true,
+          fullScreenIntent: true,
+          category: AndroidNotificationCategory.alarm,
+          audioAttributesUsage: AudioAttributesUsage.alarm,
         );
 
     const NotificationDetails notificationDetails = NotificationDetails(
@@ -92,6 +124,7 @@ class NotificationService {
         id: habitId,
         title: 'SYSTEM REMINDER',
         body: 'Time to execute: ${habit.name.toUpperCase()}',
+        payload: habit.name,
         scheduledDate: scheduledDate,
         notificationDetails: notificationDetails,
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
@@ -105,12 +138,85 @@ class NotificationService {
           id: habitId + day,
           title: 'SYSTEM REMINDER',
           body: 'Weekly Protocol: ${habit.name.toUpperCase()}',
+          payload: habit.name,
           scheduledDate: scheduledDate,
           notificationDetails: notificationDetails,
           androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
           matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
         );
       }
+    }
+  }
+
+  Future<void> _scheduleIntervalNotifications(HabitModel habit) async {
+    if (habit.startTime == null ||
+        habit.endTime == null ||
+        habit.reminderInterval == null) {
+      return;
+    }
+
+    final int baseId = int.parse(habit.id.substring(habit.id.length - 8));
+
+    const AndroidNotificationDetails androidDetails =
+        AndroidNotificationDetails(
+          'shadow_system_warning_v2',
+          'System Urgent Warnings',
+          channelDescription:
+              'System-level alerts for critical daily protocols',
+          importance: Importance.max,
+          priority: Priority.high,
+          playSound: true,
+          enableVibration: true,
+          fullScreenIntent: true,
+          category: AndroidNotificationCategory.alarm,
+          audioAttributesUsage: AudioAttributesUsage.alarm,
+        );
+
+    const NotificationDetails notificationDetails = NotificationDetails(
+      android: androidDetails,
+    );
+
+    final now = tz.TZDateTime.now(tz.local);
+    var current = tz.TZDateTime(
+      tz.local,
+      now.year,
+      now.month,
+      now.day,
+      habit.startTime!.hour,
+      habit.startTime!.minute,
+    );
+
+    final end = tz.TZDateTime(
+      tz.local,
+      now.year,
+      now.month,
+      now.day,
+      habit.endTime!.hour,
+      habit.endTime!.minute,
+    );
+
+    int alertIndex = 0;
+    // Limit to 48 alerts per habit (e.g., every 30 mins for 24 hours) as a safety measure
+    while ((current.isBefore(end) || current.isAtSameMomentAs(end)) &&
+        alertIndex < 48) {
+      var scheduledDate = current;
+      if (scheduledDate.isBefore(now)) {
+        scheduledDate = scheduledDate.add(const Duration(days: 1));
+      }
+
+      await _notificationsPlugin.zonedSchedule(
+        id: baseId + alertIndex,
+        title: '⚡ SYSTEM DIRECTIVE: HYDRATION DECREED',
+        body: 'Consume water immediately to sustain internal attribute levels!',
+        payload: habit.name,
+        scheduledDate: scheduledDate,
+        notificationDetails: notificationDetails,
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.time,
+      );
+
+      current = current.add(habit.reminderInterval!);
+      alertIndex++;
     }
   }
 
@@ -139,12 +245,21 @@ class NotificationService {
   }
 
   Future<void> cancelHabitNotification(HabitModel habit) async {
-    final int habitId = int.parse(habit.id.substring(habit.id.length - 8));
+    final int baseId = int.parse(habit.id.substring(habit.id.length - 8));
+
+    if (habit.isIntervalHabit) {
+      // Cancel all possible interval IDs (up to 48 as per scheduling logic)
+      for (int i = 0; i < 48; i++) {
+        await _notificationsPlugin.cancel(id: baseId + i);
+      }
+      return;
+    }
+
     if (habit.type == HabitType.daily) {
-      await _notificationsPlugin.cancel(id: habitId);
+      await _notificationsPlugin.cancel(id: baseId);
     } else if (habit.type == HabitType.weekly) {
       for (int day in habit.repeatDays) {
-        await _notificationsPlugin.cancel(id: habitId + day);
+        await _notificationsPlugin.cancel(id: baseId + day);
       }
     }
   }

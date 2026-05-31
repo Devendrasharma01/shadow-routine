@@ -19,6 +19,311 @@ class UserProvider with ChangeNotifier {
   final List<HabitModel> _customHabitsList = [];
   final List<GymGateModel> _customGymList = [];
 
+  static final Map<int, Map<String, dynamic>> rankEWorkoutRoutine = {
+    1: {
+      // Monday
+      'title': 'DAY 1 — PUSH A (Chest Focus)',
+      'rest_compound': '90–120 sec',
+      'rest_isolation': '45–60 sec',
+      'exercises': [
+        {
+          'name': 'Barbell Bench Press',
+          'target': 'Chest',
+          'sets_reps': '4 × 6–8',
+          'rpe': 8,
+          'type': 'compound',
+        },
+        {
+          'name': 'Incline Dumbbell Press',
+          'target': 'Upper Chest',
+          'sets_reps': '4 × 8–10',
+          'rpe': 8,
+          'type': 'compound',
+        },
+        {
+          'name': 'Seated Dumbbell Shoulder Press',
+          'target': 'Front Delts',
+          'sets_reps': '3 × 8–10',
+          'rpe': 7,
+          'type': 'compound',
+        },
+        {
+          'name': 'Dumbbell Lateral Raises',
+          'target': 'Side Delts',
+          'sets_reps': '3 × 12–15',
+          'rpe': 8,
+          'type': 'isolation',
+        },
+        {
+          'name': 'Cable Chest Fly',
+          'target': 'Chest Stretch',
+          'sets_reps': '3 × 12–15',
+          'rpe': 8,
+          'type': 'isolation',
+        },
+        {
+          'name': 'Rope Tricep Pushdown',
+          'target': 'Triceps',
+          'sets_reps': '3 × 10–12',
+          'rpe': 8,
+          'type': 'isolation',
+        },
+      ],
+    },
+    2: {
+      // Tuesday
+      'title': 'DAY 2 — PULL A (Back Thickness Focus)',
+      'exercises': [
+        {
+          'name': 'Deadlift',
+          'target': 'Full Back + Posterior Chain',
+          'sets_reps': '3 × 5–6',
+          'rpe': 8,
+          'type': 'compound',
+        },
+        {
+          'name': 'Lat Pulldown',
+          'target': 'Lats',
+          'sets_reps': '4 × 8–10',
+          'rpe': 8,
+          'type': 'compound',
+        },
+        {
+          'name': 'Barbell Bent Over Row',
+          'target': 'Mid Back',
+          'sets_reps': '4 × 8–10',
+          'rpe': 8,
+          'type': 'compound',
+        },
+        {
+          'name': 'Seated Cable Row',
+          'target': 'Back Thickness',
+          'sets_reps': '3 × 10–12',
+          'rpe': 8,
+          'type': 'isolation',
+        },
+        {
+          'name': 'Face Pulls',
+          'target': 'Rear Delts',
+          'sets_reps': '3 × 12–15',
+          'rpe': 7,
+          'type': 'isolation',
+        },
+        {
+          'name': 'EZ Bar Curl',
+          'target': 'Biceps',
+          'sets_reps': '3 × 10–12',
+          'rpe': 8,
+          'type': 'isolation',
+        },
+      ],
+    },
+    3: {
+      // Wednesday
+      'title': 'DAY 3 — LEGS A (Quad Focus)',
+      'exercises': [
+        {
+          'name': 'Barbell Squat',
+          'target': 'Quads + Glutes',
+          'sets_reps': '4 × 6–8',
+          'rpe': 8,
+          'type': 'compound',
+        },
+        {
+          'name': 'Leg Press',
+          'target': 'Quads',
+          'sets_reps': '4 × 10',
+          'rpe': 8,
+          'type': 'compound',
+        },
+        {
+          'name': 'Romanian Deadlift',
+          'target': 'Hamstrings',
+          'sets_reps': '3 × 8–10',
+          'rpe': 8,
+          'type': 'compound',
+        },
+        {
+          'name': 'Walking Lunges',
+          'target': 'Glutes + Quads',
+          'sets_reps': '3 × 12 steps',
+          'rpe': 7,
+          'type': 'isolation',
+        },
+        {
+          'name': 'Leg Extension',
+          'target': 'Quads',
+          'sets_reps': '3 × 12–15',
+          'rpe': 8,
+          'type': 'isolation',
+        },
+        {
+          'name': 'Standing Calf Raise',
+          'target': 'Calves',
+          'sets_reps': '4 × 15',
+          'rpe': 8,
+          'type': 'isolation',
+        },
+      ],
+    },
+    4: {
+      // Thursday
+      'title': 'DAY 4 — PUSH B (Shoulder Focus)',
+      'exercises': [
+        {
+          'name': 'Incline Barbell Bench Press',
+          'target': 'Upper Chest',
+          'sets_reps': '4 × 6–8',
+          'rpe': 8,
+          'type': 'compound',
+        },
+        {
+          'name': 'Flat Dumbbell Press',
+          'target': 'Chest',
+          'sets_reps': '3 × 8–10',
+          'rpe': 8,
+          'type': 'compound',
+        },
+        {
+          'name': 'Arnold Press',
+          'target': 'Shoulders',
+          'sets_reps': '4 × 8–10',
+          'rpe': 8,
+          'type': 'compound',
+        },
+        {
+          'name': 'Cable Lateral Raises',
+          'target': 'Side Delts',
+          'sets_reps': '3 × 12–15',
+          'rpe': 8,
+          'type': 'isolation',
+        },
+        {
+          'name': 'Pec Deck Fly',
+          'target': 'Chest Isolation',
+          'sets_reps': '3 × 12–15',
+          'rpe': 7,
+          'type': 'isolation',
+        },
+        {
+          'name': 'Overhead Tricep Extension',
+          'target': 'Long Head Triceps',
+          'sets_reps': '3 × 10–12',
+          'rpe': 8,
+          'type': 'isolation',
+        },
+      ],
+    },
+    5: {
+      // Friday
+      'title': 'DAY 5 — PULL B (Back Width Focus)',
+      'exercises': [
+        {
+          'name': 'Pull-Ups / Assisted Pull-Ups',
+          'target': 'Lats',
+          'sets_reps': '4 × 6–10',
+          'rpe': 8,
+          'type': 'compound',
+        },
+        {
+          'name': 'Chest Supported Row',
+          'target': 'Upper Back',
+          'sets_reps': '4 × 8–10',
+          'rpe': 8,
+          'type': 'compound',
+        },
+        {
+          'name': 'One Arm Dumbbell Row',
+          'target': 'Lats',
+          'sets_reps': '3 × 10',
+          'rpe': 8,
+          'type': 'compound',
+        },
+        {
+          'name': 'Straight Arm Pulldown',
+          'target': 'Lats',
+          'sets_reps': '3 × 12–15',
+          'rpe': 7,
+          'type': 'isolation',
+        },
+        {
+          'name': 'Dumbbell Hammer Curl',
+          'target': 'Biceps + Forearms',
+          'sets_reps': '3 × 10–12',
+          'rpe': 8,
+          'type': 'isolation',
+        },
+        {
+          'name': 'Preacher Curl',
+          'target': 'Biceps Peak',
+          'sets_reps': '3 × 12',
+          'rpe': 8,
+          'type': 'isolation',
+        },
+      ],
+    },
+    6: {
+      // Saturday
+      'title': 'DAY 6 — LEGS B (Hamstring + Glute Focus)',
+      'exercises': [
+        {
+          'name': 'Romanian Deadlift',
+          'target': 'Hamstrings',
+          'sets_reps': '4 × 8',
+          'rpe': 8,
+          'type': 'compound',
+        },
+        {
+          'name': 'Front Squat / Goblet Squat',
+          'target': 'Quads',
+          'sets_reps': '4 × 8–10',
+          'rpe': 8,
+          'type': 'compound',
+        },
+        {
+          'name': 'Bulgarian Split Squat',
+          'target': 'Glutes + Quads',
+          'sets_reps': '3 × 10 each leg',
+          'rpe': 8,
+          'type': 'compound',
+        },
+        {
+          'name': 'Lying Leg Curl',
+          'target': 'Hamstrings',
+          'sets_reps': '3 × 12',
+          'rpe': 8,
+          'type': 'isolation',
+        },
+        {
+          'name': 'Hip Thrust',
+          'target': 'Glutes',
+          'sets_reps': '3 × 10–12',
+          'rpe': 8,
+          'type': 'isolation',
+        },
+        {
+          'name': 'Seated Calf Raise',
+          'target': 'Calves',
+          'sets_reps': '4 × 15',
+          'rpe': 8,
+          'type': 'isolation',
+        },
+      ],
+    },
+    7: {
+      // Sunday
+      'title': 'DAY 7 — REST DAY',
+      'isRest': true,
+      'activities': [
+        'Light walking',
+        'Stretching',
+        'Foam rolling',
+        'Hydration',
+        'Good sleep',
+      ],
+    },
+  };
+
   UserProvider() {
     _initData();
   }
@@ -335,7 +640,36 @@ class UserProvider with ChangeNotifier {
   bool isHabitCompletedToday(String habitId) {
     final habit = _customHabitsList.firstWhere((h) => h.id == habitId);
     final today = _normalizeDate(DateTime.now());
+
+    // specialized Water Logic: Auto-complete based on End Time
+    if (habit.name.toLowerCase().contains('water') || habit.isIntervalHabit) {
+      if (habit.endTime != null) {
+        final now = DateTime.now();
+        final endDateTime = DateTime(
+          now.year,
+          now.month,
+          now.day,
+          habit.endTime!.hour,
+          habit.endTime!.minute,
+        );
+        if (now.isAfter(endDateTime)) return true;
+      }
+      return false; // Water habit is never "Completed" by user action before end time
+    }
+
     return habit.completionDates.any((date) => _normalizeDate(date) == today);
+  }
+
+  void incrementWaterIntake(String habitId) {
+    final index = _customHabitsList.indexWhere((h) => h.id == habitId);
+    if (index != -1) {
+      final habit = _customHabitsList[index];
+      _customHabitsList[index] = habit.copyWith(
+        waterIntake: habit.waterIntake + 1,
+      );
+      _saveData();
+      notifyListeners();
+    }
   }
 
   void toggleHabitCompletion(String habitId, StatsProvider stats) {

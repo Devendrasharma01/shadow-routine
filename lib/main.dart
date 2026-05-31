@@ -8,6 +8,7 @@ import 'features/status/logic/user_provider.dart';
 import 'features/quests/logic/quest_timer_provider.dart';
 import 'features/settings/logic/settings_provider.dart';
 import 'core/services/notification_service.dart';
+import 'features/status/ui/full_screen_warning_view.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -35,15 +36,60 @@ void main() async {
   );
 }
 
-class ShadowRoutineApp extends StatelessWidget {
+class ShadowRoutineApp extends StatefulWidget {
   const ShadowRoutineApp({super.key});
+
+  @override
+  State<ShadowRoutineApp> createState() => _ShadowRoutineAppState();
+}
+
+class _ShadowRoutineAppState extends State<ShadowRoutineApp> {
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+
+  @override
+  void initState() {
+    super.initState();
+    _setupNotificationHandling();
+  }
+
+  void _setupNotificationHandling() async {
+    // 1. Handle launch when app was closed
+    final launchDetails = await NotificationService.instance
+        .getNotificationAppLaunchDetails();
+    if (launchDetails?.didNotificationLaunchApp ?? false) {
+      final payload = launchDetails?.notificationResponse?.payload;
+      if (payload != null) {
+        // Wait for navigator to be ready
+        Future.delayed(const Duration(milliseconds: 500), () {
+          _navigatorKey.currentState?.pushNamed('/warning', arguments: payload);
+        });
+      }
+    }
+
+    // 2. Handle notification when app is in background/foreground
+    NotificationService.instance.notificationStream.listen((payload) {
+      if (payload != null) {
+        _navigatorKey.currentState?.pushNamed('/warning', arguments: payload);
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
+      navigatorKey: _navigatorKey,
       title: 'Shadow Routine',
       theme: AppTheme.darkTheme,
+      onGenerateRoute: (settings) {
+        if (settings.name == '/warning') {
+          final habitName = settings.arguments as String? ?? 'UNKNOWN';
+          return MaterialPageRoute(
+            builder: (context) => FullScreenWarningView(habitName: habitName),
+          );
+        }
+        return MaterialPageRoute(builder: (context) => const AppNavigation());
+      },
       home: const AppNavigation(),
     );
   }

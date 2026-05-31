@@ -18,6 +18,12 @@ class _HabitCreationScreenState extends State<HabitCreationScreen> {
   final List<int> _selectedDays = [1, 2, 3, 4, 5, 6, 7];
   IconData _selectedIcon = Icons.auto_awesome;
 
+  // Interval Mode State
+  bool _isIntervalMode = false;
+  TimeOfDay _startTime = const TimeOfDay(hour: 6, minute: 0);
+  TimeOfDay _endTime = const TimeOfDay(hour: 22, minute: 0);
+  Duration _selectedInterval = const Duration(hours: 1);
+
   final Map<String, IconData> _keywordIcons = {
     'run': Icons.fitness_center,
     'workout': Icons.fitness_center,
@@ -42,6 +48,25 @@ class _HabitCreationScreenState extends State<HabitCreationScreen> {
 
   void _onTitleChanged() {
     String text = _titleController.text.toLowerCase();
+
+    // Smart Hydration Detection
+    final hydrationKeywords = [
+      'water',
+      'drink',
+      'pani',
+      'hydrate',
+      'hydration',
+    ];
+    bool isHydration = hydrationKeywords.any(
+      (keyword) => text.contains(keyword),
+    );
+
+    if (isHydration != _isIntervalMode) {
+      setState(() {
+        _isIntervalMode = isHydration;
+      });
+    }
+
     for (var entry in _keywordIcons.entries) {
       if (text.contains(entry.key)) {
         setState(() {
@@ -107,7 +132,9 @@ class _HabitCreationScreenState extends State<HabitCreationScreen> {
                       _buildDifficultyEvaluator(),
                       const SizedBox(height: 40),
                       _buildSectionHeader('TACTICAL SCHEDULERS'),
-                      _buildReminderModule(),
+                      _isIntervalMode
+                          ? _buildIntervalMatrix()
+                          : _buildReminderModule(),
                       if (_selectedType == HabitType.weekly) ...[
                         const SizedBox(height: 25),
                         _buildRepeatDaysSelector(),
@@ -284,6 +311,171 @@ class _HabitCreationScreenState extends State<HabitCreationScreen> {
           ),
         );
       }).toList(),
+    );
+  }
+
+  Widget _buildIntervalMatrix() {
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0D1616),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: const Color(0xFF00D1FF).withValues(alpha: 0.3),
+          width: 1.5,
+        ),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: _buildDigitalSelector(
+                  label: 'START',
+                  time: _startTime,
+                  onTap: () async {
+                    final time = await showTimePicker(
+                      context: context,
+                      initialTime: _startTime,
+                    );
+                    if (time != null) setState(() => _startTime = time);
+                  },
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _buildDigitalSelector(
+                  label: 'END',
+                  time: _endTime,
+                  onTap: () async {
+                    final time = await showTimePicker(
+                      context: context,
+                      initialTime: _endTime,
+                    );
+                    if (time != null) setState(() => _endTime = time);
+                  },
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 15),
+          _buildIntervalSelector(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDigitalSelector({
+    required String label,
+    required TimeOfDay time,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white24,
+              fontSize: 9,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 1,
+            ),
+          ),
+          const SizedBox(height: 5),
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            decoration: BoxDecoration(
+              color: Colors.black,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+            ),
+            child: Center(
+              child: Text(
+                time.format(context),
+                style: const TextStyle(
+                  color: Color(0xFF00D1FF),
+                  fontFamily: 'Courier',
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildIntervalSelector() {
+    final intervals = [
+      const Duration(minutes: 30),
+      const Duration(hours: 1),
+      const Duration(minutes: 90),
+      const Duration(hours: 2),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'FREQUENCY INTERVAL',
+          style: TextStyle(
+            color: Colors.white24,
+            fontSize: 9,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 1,
+          ),
+        ),
+        const SizedBox(height: 10),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: intervals.map((interval) {
+              final isSelected = _selectedInterval == interval;
+              String label = interval.inMinutes == 30
+                  ? '30 MIN'
+                  : interval.inMinutes == 90
+                  ? '1.5 HRS'
+                  : '${interval.inHours} ${interval.inHours == 1 ? 'HR' : 'HRS'}';
+
+              return GestureDetector(
+                onTap: () => setState(() => _selectedInterval = interval),
+                child: Container(
+                  margin: const EdgeInsets.only(right: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? const Color(0xFF00D1FF).withValues(alpha: 0.1)
+                        : Colors.white.withValues(alpha: 0.05),
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(
+                      color: isSelected
+                          ? const Color(0xFF00D1FF)
+                          : Colors.white10,
+                    ),
+                  ),
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      color: isSelected
+                          ? const Color(0xFF00D1FF)
+                          : Colors.white24,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+      ],
     );
   }
 
@@ -519,11 +711,15 @@ class _HabitCreationScreenState extends State<HabitCreationScreen> {
       name: _titleController.text,
       type: _selectedType,
       difficulty: _selectedDifficulty,
-      reminderTime: _selectedTime,
+      reminderTime: _isIntervalMode ? null : _selectedTime,
       repeatDays: repeatDays,
       icon: _selectedIcon,
       attributeRewards: _calculatedRewards,
       isNotificationEnabled: true,
+      isIntervalHabit: _isIntervalMode,
+      startTime: _isIntervalMode ? _startTime : null,
+      endTime: _isIntervalMode ? _endTime : null,
+      reminderInterval: _isIntervalMode ? _selectedInterval : null,
     );
 
     context.read<UserProvider>().addHabit(newHabit);

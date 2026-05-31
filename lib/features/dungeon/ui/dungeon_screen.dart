@@ -7,7 +7,11 @@ import '../../status/logic/stats_provider.dart';
 import '../../habits/ui/habit_creation_screen.dart';
 import '../../quests/ui/gym_creation_screen.dart';
 import '../../quests/ui/gym_workout_screen.dart';
+import '../../quests/ui/blue_gate_workout_screen.dart';
 import '../../../data/models/habit_model.dart';
+import '../../../data/models/gym_gate_model.dart';
+import '../../../core/services/gym_split_service.dart';
+import '../../../core/providers/player_data_manager.dart';
 
 class DungeonScreen extends StatefulWidget {
   const DungeonScreen({super.key});
@@ -34,8 +38,8 @@ class _DungeonScreenState extends State<DungeonScreen> {
         children: [
           _buildAtmosphericGlow(),
           SafeArea(
-            child: Consumer2<UserProvider, StatsProvider>(
-              builder: (context, userProvider, statsProvider, child) {
+            child: Consumer3<UserProvider, StatsProvider, PlayerDataManager>(
+              builder: (context, userProvider, statsProvider, playerData, child) {
                 final activeDailyHabits = userProvider.activeDailyHabits;
 
                 // Requirement 2: Strict formula for total slots
@@ -125,7 +129,7 @@ class _DungeonScreenState extends State<DungeonScreen> {
                         child: _buildSectionTitle('ACTIVE GYM GATES'),
                       ),
                     ),
-                    _buildGymGatesList(userProvider),
+                    _buildGymGatesList(userProvider, playerData),
 
                     const SliverToBoxAdapter(child: SizedBox(height: 120)),
                   ],
@@ -299,28 +303,95 @@ class _DungeonScreenState extends State<DungeonScreen> {
     );
   }
 
-  Widget _buildGymGatesList(UserProvider userProvider) {
-    final gates = userProvider.customGymList;
+  Widget _buildGymGatesList(
+    UserProvider userProvider,
+    PlayerDataManager playerData,
+  ) {
+    final splitService = GymSplitService.instance;
+    final currentSplit = splitService.getCurrentSplit();
+    final isRestDay = currentSplit == WorkoutSplit.rest;
+    final String userRank = playerData.rank;
+
+    final rankedGates = [
+      {
+        'model': GymGateModel(
+          id: 'rank_e',
+          rank: 'E',
+          title: '[ INSTANCE GATE: BLUE GATE - RANK E ]',
+          description: isRestDay
+              ? '[ SYSTEM REST GATE: CORE REGENERATION ]'
+              : "Today's Protocol: 6-Day Rotational Muscle Split Matrix",
+          reward: 'XP & MC',
+          color: Colors.blueAccent,
+        ),
+        'icon': 'assets/images/blue_gate_icon.png',
+        'isLocked': false,
+        'lockMessage': '',
+      },
+      {
+        'model': GymGateModel(
+          id: 'rank_c',
+          rank: 'C-A',
+          title: '[ SPECIAL DUNGEON: DARK GATE - RANK C - A ]',
+          description: isRestDay
+              ? '[ SYSTEM REST GATE: CORE REGENERATION ]'
+              : "Today's Protocol: 6-Day Rotational Muscle Split Matrix",
+          reward: 'XP & MC',
+          color: Colors.deepPurpleAccent,
+        ),
+        'icon': 'assets/images/dark_gate_icon.png',
+        'isLocked': ![
+          'C-Rank',
+          'B-Rank',
+          'A-Rank',
+          'S-Rank',
+          'SS-Rank',
+          'National Level',
+        ].contains(userRank),
+        'lockMessage': '[ REQUIRES HUNTER RANK C-B TO UNLOCK ]',
+      },
+      {
+        'model': GymGateModel(
+          id: 'rank_s',
+          rank: 'S',
+          title: '[ EMERGENCY CRISIS: RED GATE - RANK S - NATIONAL LEVEL ]',
+          description: isRestDay
+              ? '[ SYSTEM REST GATE: CORE REGENERATION ]'
+              : "Today's Protocol: 6-Day Rotational Muscle Split Matrix",
+          reward: 'XP & MC',
+          color: Colors.redAccent,
+          isMenacing: true,
+        ),
+        'icon': 'assets/images/red_gate_icon.png',
+        'isLocked': !['S-Rank', 'SS-Rank', 'National Level'].contains(userRank),
+        'lockMessage': '[ CRITICAL ERROR: REQUIRES NATIONAL LEVEL PROTOCOL ]',
+      },
+    ];
+
     return SliverList(
       delegate: SliverChildBuilderDelegate((context, index) {
-        if (index == 3) {
+        if (index == rankedGates.length) {
           return Padding(
             padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
             child: _buildCreateGymGateCard(context),
           );
         }
-        if (index < gates.length) {
-          final gate = gates[index];
+        if (index < rankedGates.length) {
+          final gateData = rankedGates[index];
           return Padding(
             padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
-            child: _GymGateCard(gate: gate),
+            child: _GymGateCard(
+              gate: gateData['model'] as GymGateModel,
+              iconPath: gateData['icon'] as String,
+              isRestDay: isRestDay,
+              split: currentSplit,
+              isRankLocked: gateData['isLocked'] as bool,
+              lockMessage: gateData['lockMessage'] as String,
+            ),
           );
         }
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
-          child: _buildSealedGatePlaceholder(context),
-        );
-      }, childCount: 4),
+        return null;
+      }, childCount: rankedGates.length + 1),
     );
   }
 
@@ -350,30 +421,6 @@ class _DungeonScreenState extends State<DungeonScreen> {
               fontWeight: FontWeight.bold,
               letterSpacing: 1,
             ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSealedGatePlaceholder(BuildContext context) {
-    return Container(
-      height: 90,
-      decoration: BoxDecoration(
-        color: const Color(0xFF0A1212),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.05),
-          width: 1.5,
-        ),
-      ),
-      child: const Center(
-        child: Text(
-          '[ SEALED GATE: REQ WORKOUT DATA ]',
-          style: TextStyle(
-            color: Colors.white10,
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
           ),
         ),
       ),
@@ -425,11 +472,18 @@ class _HabitMatrixCardState extends State<_HabitMatrixCard>
   }
 
   void _onCastComplete() {
-    HapticFeedback.heavyImpact();
-    widget.userProvider.toggleHabitCompletion(
-      widget.habit.id,
-      widget.statsProvider,
-    );
+    final habit = widget.habit;
+    final bool isWaterHabit =
+        habit.name.toLowerCase().contains('water') || habit.isIntervalHabit;
+
+    if (isWaterHabit) {
+      HapticFeedback.mediumImpact();
+      widget.userProvider.incrementWaterIntake(habit.id);
+    } else {
+      HapticFeedback.heavyImpact();
+      widget.userProvider.toggleHabitCompletion(habit.id, widget.statsProvider);
+    }
+
     if (mounted) {
       setState(() {
         _isCasting = false;
@@ -442,6 +496,8 @@ class _HabitMatrixCardState extends State<_HabitMatrixCard>
   Widget build(BuildContext context) {
     final bool isCompleted = widget.isCompleted;
     final habit = widget.habit;
+    final bool isWaterHabit =
+        habit.name.toLowerCase().contains('water') || habit.isIntervalHabit;
 
     return GestureDetector(
       onTap: () {
@@ -576,7 +632,11 @@ class _HabitMatrixCardState extends State<_HabitMatrixCard>
                     )
                   else ...[
                     Text(
-                      _isCasting ? 'SYNCHRONIZING...' : 'HOLD TO COMPLETE',
+                      _isCasting
+                          ? 'SYNCHRONIZING...'
+                          : (isWaterHabit
+                                ? '[ CONSUMED: ${habit.waterIntake} GLASSES ]'
+                                : 'HOLD TO COMPLETE'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: _isCasting
@@ -659,16 +719,50 @@ class _EditHabitSheetState extends State<_EditHabitSheet> {
   late HabitType _selectedType;
   late HabitDifficulty _selectedDifficulty;
 
+  // Interval Mode State
+  bool _isIntervalMode = false;
+  late TimeOfDay _startTime;
+  late TimeOfDay _endTime;
+  late Duration _selectedInterval;
+
   @override
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.habit.name);
+    _nameController.addListener(_onTitleChanged);
+
     _selectedTime =
         widget.habit.reminderTime ?? const TimeOfDay(hour: 8, minute: 0);
     _selectedDays = List.from(widget.habit.repeatDays);
     _selectedIcon = widget.habit.icon;
     _selectedType = widget.habit.type;
     _selectedDifficulty = widget.habit.difficulty;
+
+    _isIntervalMode = widget.habit.isIntervalHabit;
+    _startTime = widget.habit.startTime ?? const TimeOfDay(hour: 6, minute: 0);
+    _endTime = widget.habit.endTime ?? const TimeOfDay(hour: 22, minute: 0);
+    _selectedInterval =
+        widget.habit.reminderInterval ?? const Duration(hours: 1);
+  }
+
+  void _onTitleChanged() {
+    String text = _nameController.text.toLowerCase();
+    final hydrationKeywords = [
+      'water',
+      'drink',
+      'pani',
+      'hydrate',
+      'hydration',
+    ];
+    bool isHydration = hydrationKeywords.any(
+      (keyword) => text.contains(keyword),
+    );
+
+    if (isHydration != _isIntervalMode) {
+      setState(() {
+        _isIntervalMode = isHydration;
+      });
+    }
   }
 
   Map<String, int> get _calculatedRewards {
@@ -751,7 +845,9 @@ class _EditHabitSheetState extends State<_EditHabitSheet> {
             const SizedBox(height: 25),
             _buildDifficultyEvaluator(),
             const SizedBox(height: 25),
-            _buildReminderAndProtocol(),
+            _isIntervalMode
+                ? _buildIntervalMatrix()
+                : _buildReminderAndProtocol(),
             const SizedBox(height: 40),
             Row(
               children: [
@@ -780,13 +876,19 @@ class _EditHabitSheetState extends State<_EditHabitSheet> {
 
                       final updatedHabit = widget.habit.copyWith(
                         name: _nameController.text,
-                        reminderTime: _selectedTime,
+                        reminderTime: _isIntervalMode ? null : _selectedTime,
                         repeatDays: repeatDays,
                         icon: _selectedIcon,
                         type: _selectedType,
                         difficulty: _selectedDifficulty,
                         attributeRewards: _calculatedRewards,
                         isNotificationEnabled: true,
+                        isIntervalHabit: _isIntervalMode,
+                        startTime: _isIntervalMode ? _startTime : null,
+                        endTime: _isIntervalMode ? _endTime : null,
+                        reminderInterval: _isIntervalMode
+                            ? _selectedInterval
+                            : null,
                       );
                       widget.userProvider.updateHabit(updatedHabit);
                       Navigator.pop(context);
@@ -1010,6 +1112,171 @@ class _EditHabitSheetState extends State<_EditHabitSheet> {
     );
   }
 
+  Widget _buildIntervalMatrix() {
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0D1616),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: const Color(0xFF00D1FF).withValues(alpha: 0.3),
+          width: 1.5,
+        ),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: _buildDigitalSelector(
+                  label: 'START',
+                  time: _startTime,
+                  onTap: () async {
+                    final time = await showTimePicker(
+                      context: context,
+                      initialTime: _startTime,
+                    );
+                    if (time != null) setState(() => _startTime = time);
+                  },
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _buildDigitalSelector(
+                  label: 'END',
+                  time: _endTime,
+                  onTap: () async {
+                    final time = await showTimePicker(
+                      context: context,
+                      initialTime: _endTime,
+                    );
+                    if (time != null) setState(() => _endTime = time);
+                  },
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 15),
+          _buildIntervalSelector(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDigitalSelector({
+    required String label,
+    required TimeOfDay time,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white24,
+              fontSize: 9,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 1,
+            ),
+          ),
+          const SizedBox(height: 5),
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            decoration: BoxDecoration(
+              color: Colors.black,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+            ),
+            child: Center(
+              child: Text(
+                time.format(context),
+                style: const TextStyle(
+                  color: Color(0xFF00D1FF),
+                  fontFamily: 'Courier',
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildIntervalSelector() {
+    final intervals = [
+      const Duration(minutes: 30),
+      const Duration(hours: 1),
+      const Duration(minutes: 90),
+      const Duration(hours: 2),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'FREQUENCY INTERVAL',
+          style: TextStyle(
+            color: Colors.white24,
+            fontSize: 9,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 1,
+          ),
+        ),
+        const SizedBox(height: 10),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: intervals.map((interval) {
+              final isSelected = _selectedInterval == interval;
+              String label = interval.inMinutes == 30
+                  ? '30 MIN'
+                  : interval.inMinutes == 90
+                  ? '1.5 HRS'
+                  : '${interval.inHours} ${interval.inHours == 1 ? 'HR' : 'HRS'}';
+
+              return GestureDetector(
+                onTap: () => setState(() => _selectedInterval = interval),
+                child: Container(
+                  margin: const EdgeInsets.only(right: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? const Color(0xFF00D1FF).withValues(alpha: 0.1)
+                        : Colors.white.withValues(alpha: 0.05),
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(
+                      color: isSelected
+                          ? const Color(0xFF00D1FF)
+                          : Colors.white10,
+                    ),
+                  ),
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      color: isSelected
+                          ? const Color(0xFF00D1FF)
+                          : Colors.white24,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildInputField({
     required String label,
     required TextEditingController controller,
@@ -1153,70 +1420,256 @@ class _EditHabitSheetState extends State<_EditHabitSheet> {
   }
 }
 
-class _GymGateCard extends StatelessWidget {
-  final dynamic gate;
-  const _GymGateCard({required this.gate});
+class _GymGateCard extends StatefulWidget {
+  final GymGateModel gate;
+  final String iconPath;
+  final bool isRestDay;
+  final WorkoutSplit split;
+  final bool isRankLocked;
+  final String lockMessage;
+
+  const _GymGateCard({
+    required this.gate,
+    required this.iconPath,
+    required this.isRestDay,
+    required this.split,
+    required this.isRankLocked,
+    required this.lockMessage,
+  });
+
+  @override
+  State<_GymGateCard> createState() => _GymGateCardState();
+}
+
+class _GymGateCardState extends State<_GymGateCard>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _auraController;
+
+  @override
+  void initState() {
+    super.initState();
+    _auraController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 2),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _auraController.dispose();
+    super.dispose();
+  }
+
+  void _showAccessDenied(BuildContext context) {
+    HapticFeedback.lightImpact();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        content: Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: const Color(0xFF100000).withValues(alpha: 0.95),
+            border: Border.all(color: Colors.redAccent, width: 2),
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.redAccent.withValues(alpha: 0.2),
+                blurRadius: 15,
+              ),
+            ],
+          ),
+          child: const Row(
+            children: [
+              Icon(Icons.error_outline, color: Colors.redAccent),
+              SizedBox(width: 15),
+              Expanded(
+                child: Text(
+                  '❌ [ ACCESS DENIED: YOUR CURRENT ATTRIBUTES ARE INSUFFICIENT FOR THIS DIMENSION ]',
+                  style: TextStyle(
+                    color: Colors.redAccent,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        duration: const Duration(seconds: 3),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final gate = widget.gate;
+    final bool isRankS = gate.id == 'rank_s';
+    final bool isRankC = gate.id == 'rank_c';
+    final bool isEffectivelyLocked = widget.isRestDay || widget.isRankLocked;
+    final Color accentColor = isEffectivelyLocked ? Colors.grey : gate.color;
+
+    // Dimensional Theme Logic
+    Color backgroundColor;
+    switch (gate.id) {
+      case 'rank_e': // Blue Gate
+        backgroundColor = const Color(0xFF001A33).withValues(alpha: 0.8);
+        break;
+      case 'rank_c': // Dark Gate
+        backgroundColor = const Color(0xFF0D0214).withValues(alpha: 0.9);
+        break;
+      case 'rank_s': // Red Gate
+        backgroundColor = const Color(0xFF100000);
+        break;
+      default:
+        backgroundColor = Colors.black;
+    }
+
     return GestureDetector(
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const GymWorkoutScreen()),
-      ),
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: Colors.black,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: gate.color, width: 2),
-          boxShadow: [
-            BoxShadow(color: gate.color.withValues(alpha: 0.3), blurRadius: 15),
-          ],
-        ),
-        child: Row(
-          children: [
-            CircleAvatar(
-              backgroundColor: Colors.transparent,
-              radius: 20,
-              child: Container(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: gate.color),
-                ),
-                child: Center(
-                  child: Text(
-                    gate.rank,
-                    style: TextStyle(
-                      color: gate.color,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
+      onTap: () {
+        if (widget.isRestDay) return;
+        if (widget.isRankLocked) {
+          _showAccessDenied(context);
+          return;
+        }
+
+        if (gate.id == 'rank_e') {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) =>
+                  BlueGateWorkoutScreen(dayIndex: DateTime.now().weekday),
+            ),
+          );
+        } else {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => GymWorkoutScreen(
+                rank: gate.rank == 'E-D'
+                    ? 'E'
+                    : (gate.rank == 'C-A' ? 'C' : gate.rank),
+                split: widget.split,
               ),
             ),
-            const SizedBox(width: 15),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    gate.title,
-                    style: TextStyle(
-                      color: gate.color,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 16,
+          );
+        }
+      },
+      child: Opacity(
+        opacity: widget.isRankLocked ? 0.35 : 1.0,
+        child: AnimatedBuilder(
+          animation: _auraController,
+          builder: (context, child) {
+            final auraValue = _auraController.value;
+
+            return Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: backgroundColor,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: accentColor.withValues(
+                    alpha: (isRankS || isRankC) ? 0.3 + (auraValue * 0.5) : 0.4,
+                  ),
+                  width: isRankS ? 2.5 : 2,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: accentColor.withValues(
+                      alpha: isRankS
+                          ? 0.2 + (auraValue * 0.4)
+                          : isRankC
+                          ? 0.1 + (auraValue * 0.2)
+                          : 0.1,
                     ),
+                    blurRadius: isRankS
+                        ? 15 + (auraValue * 20)
+                        : 10 + (auraValue * 5),
+                    spreadRadius: isRankS ? auraValue * 8 : 0,
                   ),
-                  Text(
-                    gate.description,
-                    style: const TextStyle(color: Colors.white70, fontSize: 12),
-                  ),
+                  if (isRankS && !isEffectivelyLocked)
+                    BoxShadow(
+                      color: const Color(
+                        0xFFFF0000,
+                      ).withValues(alpha: 0.15 * auraValue),
+                      blurRadius: 30,
+                    ),
                 ],
               ),
-            ),
-            Icon(Icons.chevron_right, color: gate.color),
-          ],
+              child: child,
+            );
+          },
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: accentColor.withValues(alpha: 0.5),
+                    width: 1.5,
+                  ),
+                ),
+                child: ClipOval(
+                  child: Image.asset(
+                    widget.iconPath,
+                    width: 44,
+                    height: 44,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      return Center(
+                        child: Text(
+                          gate.rank,
+                          style: TextStyle(
+                            color: accentColor,
+                            fontWeight: FontWeight.bold,
+                            fontSize: gate.rank.length > 1 ? 9 : 12,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+              const SizedBox(width: 15),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      gate.title,
+                      style: TextStyle(
+                        color: accentColor,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 11,
+                        letterSpacing: 0.2,
+                        shadows: [Shadow(color: accentColor, blurRadius: 4)],
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      widget.isRankLocked
+                          ? widget.lockMessage
+                          : gate.description,
+                      style: TextStyle(
+                        color: widget.isRestDay
+                            ? Colors.white24
+                            : Colors.white60,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                isEffectivelyLocked ? Icons.lock_outline : Icons.chevron_right,
+                color: accentColor,
+              ),
+            ],
+          ),
         ),
       ),
     );
