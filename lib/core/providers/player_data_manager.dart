@@ -323,7 +323,7 @@ class PlayerDataManager with ChangeNotifier {
 
   bool _isQuestActive = false;
   int _dailyQuestsCompleted = 0;
-  bool _showQuestClaimOverlay = false;
+  final bool _showQuestClaimOverlay = false;
   SettingsProvider? _settingsProvider;
 
   void updateSettings(SettingsProvider settings) {
@@ -561,8 +561,9 @@ class PlayerDataManager with ChangeNotifier {
     String jobTitle = _getJobTitle(_level);
     if (jobTitle == 'PLAYER') return 'BASIC CONDITIONING';
     if (jobTitle == 'NECROMANCER') return 'UNDEAD ENDURANCE TRAINING';
-    if (jobTitle == 'SHADOW LORD' || jobTitle == 'SHADOW MONARCH')
+    if (jobTitle == 'SHADOW LORD' || jobTitle == 'SHADOW MONARCH') {
       return 'SHADOW TRAINING';
+    }
     return 'ABSOLUTE MONARCH CONDITIONING';
   }
 
