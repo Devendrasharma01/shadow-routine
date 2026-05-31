@@ -15,7 +15,6 @@ class _HabitCreationScreenState extends State<HabitCreationScreen> {
   HabitType _selectedType = HabitType.weekly;
   HabitDifficulty _selectedDifficulty = HabitDifficulty.normal;
   TimeOfDay _selectedTime = const TimeOfDay(hour: 8, minute: 0);
-  bool _isNotificationEnabled = false;
   final List<int> _selectedDays = [1, 2, 3, 4, 5, 6, 7];
   IconData _selectedIcon = Icons.auto_awesome;
 
@@ -289,68 +288,33 @@ class _HabitCreationScreenState extends State<HabitCreationScreen> {
   }
 
   Widget _buildReminderModule() {
-    return Row(
-      children: [
-        GestureDetector(
-          onTap: () async {
-            final time = await showTimePicker(
-              context: context,
-              initialTime: _selectedTime,
-            );
-            if (time != null) setState(() => _selectedTime = time);
-          },
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: const Color(0xFF121818),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: Colors.white10),
-            ),
-            child: Text(
-              '[ ${_selectedTime.format(context)} ]',
-              style: const TextStyle(
-                color: Color(0xFF00D1FF),
-                fontFamily: 'Courier',
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
+    return Center(
+      child: GestureDetector(
+        onTap: () async {
+          final time = await showTimePicker(
+            context: context,
+            initialTime: _selectedTime,
+          );
+          if (time != null) setState(() => _selectedTime = time);
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
+          decoration: BoxDecoration(
+            color: const Color(0xFF121818),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.white10),
+          ),
+          child: Text(
+            '[ ${_selectedTime.format(context)} ]',
+            style: const TextStyle(
+              color: Color(0xFF00D1FF),
+              fontFamily: 'Courier',
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
             ),
           ),
         ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              Flexible(
-                child: Text(
-                  'ENABLE NOTIFICATION PROTOCOL',
-                  textAlign: TextAlign.right,
-                  style: TextStyle(
-                    color: _isNotificationEnabled
-                        ? const Color(0xFF00FF94)
-                        : Colors.white24,
-                    fontSize: 9,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 4),
-              Transform.scale(
-                scale: 0.8,
-                child: Switch(
-                  value: _isNotificationEnabled,
-                  onChanged: (v) => setState(() => _isNotificationEnabled = v),
-                  activeTrackColor: const Color(
-                    0xFF00FF94,
-                  ).withValues(alpha: 0.5),
-                  activeThumbColor: const Color(0xFF00FF94),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
+      ),
     );
   }
 
@@ -559,7 +523,7 @@ class _HabitCreationScreenState extends State<HabitCreationScreen> {
       repeatDays: repeatDays,
       icon: _selectedIcon,
       attributeRewards: _calculatedRewards,
-      isNotificationEnabled: _isNotificationEnabled,
+      isNotificationEnabled: true,
     );
 
     context.read<UserProvider>().addHabit(newHabit);

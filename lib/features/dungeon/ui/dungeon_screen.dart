@@ -658,7 +658,6 @@ class _EditHabitSheetState extends State<_EditHabitSheet> {
   late IconData _selectedIcon;
   late HabitType _selectedType;
   late HabitDifficulty _selectedDifficulty;
-  bool _isNotificationEnabled = false;
 
   @override
   void initState() {
@@ -670,7 +669,6 @@ class _EditHabitSheetState extends State<_EditHabitSheet> {
     _selectedIcon = widget.habit.icon;
     _selectedType = widget.habit.type;
     _selectedDifficulty = widget.habit.difficulty;
-    _isNotificationEnabled = widget.habit.isNotificationEnabled;
   }
 
   Map<String, int> get _calculatedRewards {
@@ -788,7 +786,7 @@ class _EditHabitSheetState extends State<_EditHabitSheet> {
                         type: _selectedType,
                         difficulty: _selectedDifficulty,
                         attributeRewards: _calculatedRewards,
-                        isNotificationEnabled: _isNotificationEnabled,
+                        isNotificationEnabled: true,
                       );
                       widget.userProvider.updateHabit(updatedHabit);
                       Navigator.pop(context);
@@ -983,53 +981,32 @@ class _EditHabitSheetState extends State<_EditHabitSheet> {
   }
 
   Widget _buildReminderAndProtocol() {
-    return Row(
-      children: [
-        GestureDetector(
-          onTap: () async {
-            final time = await showTimePicker(
-              context: context,
-              initialTime: _selectedTime,
-            );
-            if (time != null) setState(() => _selectedTime = time);
-          },
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: Colors.black,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: Colors.white10),
-            ),
-            child: Text(
-              _selectedTime.format(context),
-              style: const TextStyle(
-                color: Color(0xFF00D1FF),
-                fontFamily: 'Courier',
-                fontWeight: FontWeight.bold,
-              ),
+    return Center(
+      child: GestureDetector(
+        onTap: () async {
+          final time = await showTimePicker(
+            context: context,
+            initialTime: _selectedTime,
+          );
+          if (time != null) setState(() => _selectedTime = time);
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
+          decoration: BoxDecoration(
+            color: Colors.black,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.white10),
+          ),
+          child: Text(
+            _selectedTime.format(context),
+            style: const TextStyle(
+              color: Color(0xFF00D1FF),
+              fontFamily: 'Courier',
+              fontWeight: FontWeight.bold,
             ),
           ),
         ),
-        const Spacer(),
-        Text(
-          'ALERT PROTOCOL',
-          style: TextStyle(
-            color: _isNotificationEnabled
-                ? const Color(0xFF00FF94)
-                : Colors.white24,
-            fontSize: 9,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        Transform.scale(
-          scale: 0.7,
-          child: Switch(
-            value: _isNotificationEnabled,
-            onChanged: (v) => setState(() => _isNotificationEnabled = v),
-            activeThumbColor: const Color(0xFF00FF94),
-          ),
-        ),
-      ],
+      ),
     );
   }
 

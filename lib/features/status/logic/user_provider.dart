@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/log_storage_service.dart';
@@ -5,6 +6,7 @@ import '../../quests/data/quest_list.dart';
 import '../../../data/models/quest_model.dart';
 import '../../../data/models/habit_model.dart';
 import '../../../data/models/gym_gate_model.dart';
+import '../../../core/services/notification_service.dart';
 import 'stats_provider.dart';
 
 class UserProvider with ChangeNotifier {
@@ -68,6 +70,16 @@ class UserProvider with ChangeNotifier {
       _continuousStreakDays = prefs.getInt('user_continuous_streak_days') ?? 0;
       _isRewardReadyToClaim = prefs.getBool('user_reward_ready') ?? false;
 
+      // Load custom habits
+      final String? habitsJson = prefs.getString('user_habits_vault');
+      if (habitsJson != null) {
+        final List<dynamic> decoded = jsonDecode(habitsJson);
+        _customHabitsList.clear();
+        _customHabitsList.addAll(
+          decoded.map((item) => HabitModel.fromJson(item)).toList(),
+        );
+      }
+
       final logs = await LogStorageService.loadLogs();
       _streakData = {
         for (var log in logs)
@@ -87,6 +99,12 @@ class UserProvider with ChangeNotifier {
       await prefs.setDouble('user_multiplier', _currentMultiplier);
       await prefs.setInt('user_continuous_streak_days', _continuousStreakDays);
       await prefs.setBool('user_reward_ready', _isRewardReadyToClaim);
+
+      // Save custom habits
+      final String habitsJson = jsonEncode(
+        _customHabitsList.map((h) => h.toJson()).toList(),
+      );
+      await prefs.setString('user_habits_vault', habitsJson);
 
       final List<Map<String, dynamic>> logs = historicalLog;
       await LogStorageService.saveLogs(logs);
@@ -275,20 +293,38 @@ class UserProvider with ChangeNotifier {
 
   void addHabit(HabitModel habit) {
     _customHabitsList.add(habit);
+    if (habit.isNotificationEnabled) {
+      NotificationService.instance.scheduleHabitNotification(habit);
+    }
+    _saveData();
     notifyListeners();
   }
 
   void updateHabit(HabitModel updatedHabit) {
     final index = _customHabitsList.indexWhere((h) => h.id == updatedHabit.id);
     if (index != -1) {
+      NotificationService.instance.cancelHabitNotification(
+        _customHabitsList[index],
+      );
       _customHabitsList[index] = updatedHabit;
+      if (updatedHabit.isNotificationEnabled) {
+        NotificationService.instance.scheduleHabitNotification(updatedHabit);
+      }
+      _saveData();
       notifyListeners();
     }
   }
 
   void deleteHabit(String habitId) {
-    _customHabitsList.removeWhere((h) => h.id == habitId);
-    notifyListeners();
+    final index = _customHabitsList.indexWhere((h) => h.id == habitId);
+    if (index != -1) {
+      NotificationService.instance.cancelHabitNotification(
+        _customHabitsList[index],
+      );
+      _customHabitsList.removeAt(index);
+      _saveData();
+      notifyListeners();
+    }
   }
 
   void addGymGate(GymGateModel gate) {
@@ -321,6 +357,7 @@ class UserProvider with ChangeNotifier {
       }
 
       _customHabitsList[index] = habit.copyWith(completionDates: newDates);
+      _saveData();
       notifyListeners();
     }
   }

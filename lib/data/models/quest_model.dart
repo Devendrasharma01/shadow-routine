@@ -13,6 +13,7 @@ class QuestModel {
   final double initialProgress;
   final String progressText;
   final int durationSeconds;
+  bool isCompleted;
 
   QuestModel({
     required this.id,
@@ -27,5 +28,25 @@ class QuestModel {
     this.initialProgress = 0.0,
     required this.progressText,
     this.durationSeconds = 600, // 10 minutes
+    this.isCompleted = false,
   });
+
+  Map<String, dynamic> toJson() => {'id': id, 'isCompleted': isCompleted};
+
+  factory QuestModel.fromJson(Map<String, dynamic> json) {
+    // Note: We only need id and isCompleted for state persistence
+    // The rest of the quest data is typically loaded from a static list
+    return QuestModel(
+      id: json['id'],
+      title: '', // Placeholder, will be mapped to static list
+      subtitle: '',
+      goal: '',
+      description: '',
+      icon: Icons.help,
+      glowColor: Colors.transparent,
+      barGradient: [],
+      progressText: '',
+      isCompleted: json['isCompleted'] ?? false,
+    );
+  }
 }

@@ -71,4 +71,47 @@ class HabitModel {
           isNotificationEnabled ?? this.isNotificationEnabled,
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'type': type.index,
+      'difficulty': difficulty.index,
+      'reminderTime': reminderTime != null
+          ? {'hour': reminderTime!.hour, 'minute': reminderTime!.minute}
+          : null,
+      'repeatDays': repeatDays,
+      'icon': icon.codePoint,
+      'streak': streak,
+      'completionDates': completionDates
+          .map((e) => e.toIso8601String())
+          .toList(),
+      'attributeRewards': attributeRewards,
+      'isNotificationEnabled': isNotificationEnabled,
+    };
+  }
+
+  factory HabitModel.fromJson(Map<String, dynamic> json) {
+    return HabitModel(
+      id: json['id'],
+      name: json['name'],
+      type: HabitType.values[json['type'] ?? 0],
+      difficulty: HabitDifficulty.values[json['difficulty'] ?? 1],
+      reminderTime: json['reminderTime'] != null
+          ? TimeOfDay(
+              hour: json['reminderTime']['hour'],
+              minute: json['reminderTime']['minute'],
+            )
+          : null,
+      repeatDays: List<int>.from(json['repeatDays'] ?? [1, 2, 3, 4, 5, 6, 7]),
+      icon: IconData(json['icon'] ?? 0xe0b7, fontFamily: 'MaterialIcons'),
+      streak: json['streak'] ?? 0,
+      completionDates: (json['completionDates'] as List? ?? [])
+          .map((e) => DateTime.parse(e))
+          .toList(),
+      attributeRewards: Map<String, int>.from(json['attributeRewards'] ?? {}),
+      isNotificationEnabled: json['isNotificationEnabled'] ?? false,
+    );
+  }
 }

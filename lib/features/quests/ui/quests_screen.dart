@@ -239,50 +239,95 @@ class QuestActionCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 20),
-          Row(
-            children: [
-              _buildButton(
-                label: isRunning ? "IN PROGRESS" : "START",
-                color: const Color(0xFF00D1FF),
-                isActive: canStart,
-                onTap: () {
-                  timerProvider.startQuest(quest.id, durationSeconds: 600);
-                  playerData.setQuestActive(true); // Lock other quests
-                },
-              ),
-              const SizedBox(width: 15),
-              _buildButton(
-                label: isCompleted ? "COMPLETED" : "CLAIM",
-                color: const Color(0xFFB44BFF),
-                isActive: isFinished,
-                onTap: () {
-                  timerProvider.markAsCompleted(quest.id);
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 300),
+            transitionBuilder: (Widget child, Animation<double> animation) {
+              return FadeTransition(
+                opacity: animation,
+                child: ScaleTransition(scale: animation, child: child),
+              );
+            },
+            child: isCompleted
+                ? _buildQuestClearedBadge()
+                : Row(
+                    key: const ValueKey('action_buttons'),
+                    children: [
+                      _buildButton(
+                        label: isRunning ? "IN PROGRESS" : "START",
+                        color: const Color(0xFF00D1FF),
+                        isActive: canStart,
+                        onTap: () {
+                          timerProvider.startQuest(
+                            quest.id,
+                            durationSeconds: 600,
+                          );
+                          playerData.setQuestActive(true); // Lock other quests
+                        },
+                      ),
+                      const SizedBox(width: 15),
+                      _buildButton(
+                        label: isCompleted ? "COMPLETED" : "CLAIM",
+                        color: const Color(0xFFB44BFF),
+                        isActive: isFinished,
+                        onTap: () {
+                          timerProvider.markAsCompleted(quest.id);
 
-                  // Update UserProvider with current completion state
-                  // Now using the centralized dailyQuests list (6 tasks total)
-                  userProvider.updateTaskCompletion(
-                    DateTime.now(),
-                    timerProvider.completedQuestsCount,
-                    userProvider.dailyQuests.length,
-                  );
+                          // Update UserProvider with current completion state
+                          // Now using the centralized dailyQuests list (6 tasks total)
+                          userProvider.updateTaskCompletion(
+                            DateTime.now(),
+                            timerProvider.completedQuestsCount,
+                            userProvider.dailyQuests.length,
+                          );
 
-                  // Trigger dynamic XP and Mana Crystals and get a random tip
-                  final randomTip = playerData.claimQuestRewards(
-                    finalXPReward,
-                    mcReward,
-                  );
-                  // Show the high-fidelity completion overlay
-                  showQuestCompletionOverlay(
-                    context,
-                    randomTip,
-                    finalXPReward,
-                    mcReward,
-                  );
-                },
-              ),
-            ],
+                          // Trigger dynamic XP and Mana Crystals and get a random tip
+                          final randomTip = playerData.claimQuestRewards(
+                            finalXPReward,
+                            mcReward,
+                          );
+                          // Show the high-fidelity completion overlay
+                          showQuestCompletionOverlay(
+                            context,
+                            randomTip,
+                            finalXPReward,
+                            mcReward,
+                          );
+                        },
+                      ),
+                    ],
+                  ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildQuestClearedBadge() {
+    const emerald = Color(0xFF00FF94);
+    return Container(
+      key: const ValueKey('cleared_badge'),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      decoration: BoxDecoration(
+        color: emerald.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: emerald.withValues(alpha: 0.3), width: 1.5),
+        boxShadow: [
+          BoxShadow(color: emerald.withValues(alpha: 0.1), blurRadius: 10),
+        ],
+      ),
+      child: const Center(
+        child: Text(
+          '[ ⚡QUEST CLEARED ]',
+          style: TextStyle(
+            color: emerald,
+            fontFamily: 'Courier',
+            fontSize: 14,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 2,
+            shadows: [Shadow(color: emerald, blurRadius: 6)],
+          ),
+        ),
       ),
     );
   }

@@ -7,8 +7,14 @@ import 'features/status/logic/stats_provider.dart';
 import 'features/status/logic/user_provider.dart';
 import 'features/quests/logic/quest_timer_provider.dart';
 import 'features/settings/logic/settings_provider.dart';
+import 'core/services/notification_service.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialize Notification Service
+  await NotificationService.instance.initialize();
+
   runApp(
     MultiProvider(
       providers: [
