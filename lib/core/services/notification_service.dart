@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
@@ -124,7 +125,11 @@ class NotificationService {
         id: habitId,
         title: 'SYSTEM REMINDER',
         body: 'Time to execute: ${habit.name.toUpperCase()}',
-        payload: habit.name,
+        payload: jsonEncode({
+          'id': habit.id,
+          'name': habit.name,
+          'type': 'normal',
+        }),
         scheduledDate: scheduledDate,
         notificationDetails: notificationDetails,
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
@@ -138,7 +143,11 @@ class NotificationService {
           id: habitId + day,
           title: 'SYSTEM REMINDER',
           body: 'Weekly Protocol: ${habit.name.toUpperCase()}',
-          payload: habit.name,
+          payload: jsonEncode({
+            'id': habit.id,
+            'name': habit.name,
+            'type': 'normal',
+          }),
           scheduledDate: scheduledDate,
           notificationDetails: notificationDetails,
           androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
@@ -208,7 +217,11 @@ class NotificationService {
         id: baseId + alertIndex,
         title: '⚡ SYSTEM DIRECTIVE: HYDRATION DECREED',
         body: 'Consume water immediately to sustain internal attribute levels!',
-        payload: habit.name,
+        payload: jsonEncode({
+          'id': habit.id,
+          'name': habit.name,
+          'type': 'water',
+        }),
         scheduledDate: scheduledDate,
         notificationDetails: notificationDetails,
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,

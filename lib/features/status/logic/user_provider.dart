@@ -18,6 +18,7 @@ class UserProvider with ChangeNotifier {
 
   final List<HabitModel> _customHabitsList = [];
   final List<GymGateModel> _customGymList = [];
+  Map<String, List<Map<String, dynamic>>> _habitHistory = {};
 
   static final Map<int, Map<String, dynamic>> rankEWorkoutRoutine = {
     1: {
@@ -331,6 +332,8 @@ class UserProvider with ChangeNotifier {
   Future<void> _initData() async {
     await LogStorageService.purgeExpiredLogs();
     await _loadFromPrefs();
+    await purgeObsoleteSystemLogs();
+    _checkWaterHabitCompletion();
     _evaluateRollingStreak();
   }
 
@@ -382,6 +385,15 @@ class UserProvider with ChangeNotifier {
         _customHabitsList.clear();
         _customHabitsList.addAll(
           decoded.map((item) => HabitModel.fromJson(item)).toList(),
+        );
+      }
+
+      // Load habit history
+      final String? historyJson = prefs.getString('habit_history_vault');
+      if (historyJson != null) {
+        final Map<String, dynamic> decoded = jsonDecode(historyJson);
+        _habitHistory = decoded.map(
+          (key, value) => MapEntry(key, List<Map<String, dynamic>>.from(value)),
         );
       }
 
@@ -688,12 +700,106 @@ class UserProvider with ChangeNotifier {
         newDates.add(today);
         // Award attributes only on completion
         stats.addAttributeReward(habit.attributeRewards);
+
+        // LOG TO HISTORY (Normal Habits)
+        _logHabitToHistory(habit);
       }
 
       _customHabitsList[index] = habit.copyWith(completionDates: newDates);
       _saveData();
       notifyListeners();
     }
+  }
+
+  void _logHabitToHistory(HabitModel habit, {String status = 'completed'}) {
+    final todayStr = _normalizeDate(
+      DateTime.now(),
+    ).toIso8601String().split('T')[0];
+    final logEntry = {
+      'habitId': habit.id,
+      'name': habit.name.toUpperCase(),
+      'status': status,
+      if (habit.name.toLowerCase().contains('water'))
+        'intake': habit.waterIntake,
+    };
+
+    _habitHistory.putIfAbsent(todayStr, () => []);
+
+    // Prevent duplicate logs for the same habit on the same day
+    _habitHistory[todayStr]!.removeWhere(
+      (entry) => entry['habitId'] == habit.id,
+    );
+    _habitHistory[todayStr]!.add(logEntry);
+
+    _saveHistory();
+  }
+
+  Future<void> _saveHistory() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('habit_history_vault', jsonEncode(_habitHistory));
+    } catch (e) {
+      debugPrint("Error saving habit history: $e");
+    }
+  }
+
+  Future<void> purgeObsoleteSystemLogs() async {
+    final today = _normalizeDate(DateTime.now());
+    final keysToRemove = <String>[];
+
+    _habitHistory.forEach((dateKey, logs) {
+      try {
+        final logDate = DateTime.parse(dateKey);
+        if (today.difference(logDate).inDays.abs() > 30) {
+          keysToRemove.add(dateKey);
+        }
+      } catch (e) {
+        keysToRemove.add(dateKey); // Remove invalid keys
+      }
+    });
+
+    if (keysToRemove.isNotEmpty) {
+      for (final key in keysToRemove) {
+        _habitHistory.remove(key);
+      }
+      await _saveHistory();
+    }
+  }
+
+  void _checkWaterHabitCompletion() {
+    // This logic auto-logs water habits if their end time has passed
+    // but they haven't been logged for "today" yet.
+    final now = DateTime.now();
+    for (var habit in _customHabitsList) {
+      if (habit.name.toLowerCase().contains('water') || habit.isIntervalHabit) {
+        if (habit.endTime != null) {
+          final endDateTime = DateTime(
+            now.year,
+            now.month,
+            now.day,
+            habit.endTime!.hour,
+            habit.endTime!.minute,
+          );
+          if (now.isAfter(endDateTime)) {
+            _logHabitToHistory(habit, status: 'end_reached');
+          }
+        }
+      }
+    }
+  }
+
+  List<Map<String, dynamic>> getLogsForPast30Days() {
+    // Flattens the history map into a chronological list
+    final List<Map<String, dynamic>> flatLogs = [];
+    final sortedKeys = _habitHistory.keys.toList()
+      ..sort((a, b) => b.compareTo(a));
+
+    for (var dateKey in sortedKeys) {
+      for (var log in _habitHistory[dateKey]!) {
+        flatLogs.add({'date': dateKey, ...log});
+      }
+    }
+    return flatLogs;
   }
 
   List<Map<String, dynamic>> get historicalLog {
