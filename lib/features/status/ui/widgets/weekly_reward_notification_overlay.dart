@@ -25,6 +25,8 @@ class WeeklyRewardNotificationOverlay extends StatelessWidget {
     const neonGold = Color(0xFFFFD700);
     const neonCrimson = Color(0xFFFF0033);
 
+    final playerData = Provider.of<PlayerDataManager>(context);
+
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Stack(
@@ -57,13 +59,19 @@ class WeeklyRewardNotificationOverlay extends StatelessWidget {
                         ),
                       ],
                     ),
-                    child: const Text(
-                      "[ WEEKLY PERFORMANCE EVALUATION ]",
-                      style: TextStyle(
-                        color: neonGold,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 2,
-                        fontSize: 12,
+                    child: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        "[ WEEKLY PERFORMANCE EVALUATION ]",
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.visible,
+                        style: TextStyle(
+                          color: neonGold,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1.1,
+                          fontSize: 13,
+                        ),
                       ),
                     ),
                   ),
@@ -121,9 +129,12 @@ class WeeklyRewardNotificationOverlay extends StatelessWidget {
                           size: 60,
                         ),
                         const SizedBox(height: 20),
-                        _buildRewardItem('+25,000 XP BOOST', neonCyan),
+                        _buildRewardItem(
+                          '+${(playerData.level * 50).clamp(0, 1500)} XP BOOST',
+                          neonCyan,
+                        ),
                         const SizedBox(height: 10),
-                        _buildRewardItem('+500 MONARCH COINS', neonGold),
+                        _buildRewardItem('+50 MONARCH COINS', neonGold),
                       ],
                     ),
                   ),
@@ -141,7 +152,11 @@ class WeeklyRewardNotificationOverlay extends StatelessWidget {
                       );
 
                       // Claim Rewards
-                      playerData.claimQuestRewards(25000, 500);
+                      final int dynamicXp = (playerData.level * 50).clamp(
+                        0,
+                        1500,
+                      );
+                      playerData.claimQuestRewards(dynamicXp, 50);
                       userProvider.resetWeeklyProgress();
 
                       Navigator.of(context).pop();

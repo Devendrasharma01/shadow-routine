@@ -37,53 +37,154 @@ class GymSplitService {
   String getSplitLabel(WorkoutSplit split) {
     switch (split) {
       case WorkoutSplit.push:
-        return '[ PUSH DAY ] - Chest, Shoulders, Triceps';
+        return 'PUSH DAY';
       case WorkoutSplit.pull:
-        return '[ PULL DAY ] - Back, Rear Delts, Biceps';
+        return 'PULL DAY';
       case WorkoutSplit.legs:
-        return '[ LEG DAY ] - Quads, Hamstrings, Calves';
+        return 'LEG DAY';
       case WorkoutSplit.recovery:
-        return '[ RECOVERY PROTOCOL ] - Abs & Cardio';
+        return 'RECOVERY';
       case WorkoutSplit.upperHypertrophy:
-        return '[ UPPER BODY HYPERTROPHY ] - Mass Build';
+        return 'UPPER HYPERTROPHY';
       case WorkoutSplit.lowerPower:
-        return '[ LOWER BODY POWER ] - Progression';
+        return 'LOWER POWER';
       case WorkoutSplit.rest:
-        return '[ REST GATE ] - Core Regeneration';
+        return 'REST GATE';
     }
   }
 
-  List<String> getExercisesForRank(String rank, WorkoutSplit split) {
-    // Simplified exercise generation for demonstration
-    // In a real app, this would be a full database
+  Map<String, String> getRestRules(WorkoutSplit split) {
+    if (split == WorkoutSplit.rest) return {};
+    return {'Compound': '90–120 sec', 'Isolation': '45–60 sec'};
+  }
+
+  List<Map<String, dynamic>> getExercisesForRank(
+    String rank,
+    WorkoutSplit split,
+  ) {
     final prefix = rank == 'S'
-        ? 'Heavy '
+        ? 'HEAVY '
         : rank == 'C'
-        ? 'Standard '
-        : 'Light ';
+        ? 'STANDARD '
+        : 'LIGHT ';
+    final int sets = rank == 'S'
+        ? 5
+        : rank == 'C'
+        ? 4
+        : 3;
+    final String reps = rank == 'S' ? '4-6' : '8-10';
+    final int rpe = rank == 'S' ? 9 : 8;
 
     switch (split) {
       case WorkoutSplit.push:
         return [
-          '${prefix}Bench Press',
-          '${prefix}Overhead Press',
-          '${prefix}Dips',
+          {
+            'name': '${prefix}BENCH PRESS',
+            'target': 'CHEST',
+            'sets': sets,
+            'reps': reps,
+            'rpe': rpe,
+            'type': 'compound',
+          },
+          {
+            'name': '${prefix}OVERHEAD PRESS',
+            'target': 'SHOULDERS',
+            'sets': sets,
+            'reps': reps,
+            'rpe': rpe,
+            'type': 'compound',
+          },
+          {
+            'name': '${prefix}DIPS',
+            'target': 'TRICEPS',
+            'sets': 3,
+            'reps': '10-12',
+            'rpe': 8,
+            'type': 'isolation',
+          },
         ];
       case WorkoutSplit.pull:
         return [
-          '${prefix}Deadlift',
-          '${prefix}Pull-Ups',
-          '${prefix}Barbell Rows',
+          {
+            'name': '${prefix}DEADLIFT',
+            'target': 'BACK',
+            'sets': sets,
+            'reps': '3-5',
+            'rpe': rpe,
+            'type': 'compound',
+          },
+          {
+            'name': '${prefix}PULL-UPS',
+            'target': 'LATS',
+            'sets': 4,
+            'reps': 'AMRAP',
+            'rpe': 9,
+            'type': 'compound',
+          },
+          {
+            'name': '${prefix}BARBELL ROWS',
+            'target': 'MID BACK',
+            'sets': sets,
+            'reps': reps,
+            'rpe': rpe,
+            'type': 'compound',
+          },
         ];
       case WorkoutSplit.legs:
-        return ['${prefix}Squats', '${prefix}Leg Press', '${prefix}Lunges'];
+        return [
+          {
+            'name': '${prefix}BARBELL SQUAT',
+            'target': 'QUADS + GLUTES',
+            'sets': sets,
+            'reps': reps,
+            'rpe': rpe,
+            'type': 'compound',
+          },
+          {
+            'name': '${prefix}LEG PRESS',
+            'target': 'QUADS',
+            'sets': sets,
+            'reps': '10-12',
+            'rpe': 8,
+            'type': 'compound',
+          },
+          {
+            'name': '${prefix}LUNGES',
+            'target': 'GLUTES',
+            'sets': 3,
+            'reps': '12 each',
+            'rpe': 7,
+            'type': 'isolation',
+          },
+        ];
       case WorkoutSplit.recovery:
-        return ['L-Sits', 'Plank Hold', 'Brisk Walk'];
-      case WorkoutSplit.upperHypertrophy:
-        return ['Incline DB Press', 'Lateral Raises', 'Skull Crushers'];
-      case WorkoutSplit.lowerPower:
-        return ['Deadlifts (Power)', 'Calf Raises', 'Bulgarian Split Squats'];
-      case WorkoutSplit.rest:
+        return [
+          {
+            'name': 'L-SITS',
+            'target': 'ABS',
+            'sets': 3,
+            'reps': '30 SEC',
+            'rpe': 8,
+            'type': 'isolation',
+          },
+          {
+            'name': 'PLANK HOLD',
+            'target': 'CORE',
+            'sets': 3,
+            'reps': '60 SEC',
+            'rpe': 7,
+            'type': 'isolation',
+          },
+          {
+            'name': 'BRISK WALK',
+            'target': 'CARDIO',
+            'sets': 1,
+            'reps': '20 MIN',
+            'rpe': 5,
+            'type': 'isolation',
+          },
+        ];
+      default:
         return [];
     }
   }
