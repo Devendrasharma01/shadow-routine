@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/log_storage_service.dart';
@@ -5,6 +6,7 @@ import '../../quests/data/quest_list.dart';
 import '../../../data/models/quest_model.dart';
 import '../../../data/models/habit_model.dart';
 import '../../../data/models/gym_gate_model.dart';
+import '../../../core/services/notification_service.dart';
 import 'stats_provider.dart';
 
 class UserProvider with ChangeNotifier {
@@ -16,6 +18,312 @@ class UserProvider with ChangeNotifier {
 
   final List<HabitModel> _customHabitsList = [];
   final List<GymGateModel> _customGymList = [];
+  Map<String, List<Map<String, dynamic>>> _habitHistory = {};
+
+  static final Map<int, Map<String, dynamic>> rankEWorkoutRoutine = {
+    1: {
+      // Monday
+      'title': 'DAY 1 — PUSH A (Chest Focus)',
+      'rest_compound': '90–120 sec',
+      'rest_isolation': '45–60 sec',
+      'exercises': [
+        {
+          'name': 'Barbell Bench Press',
+          'target': 'Chest',
+          'sets_reps': '4 × 6–8',
+          'rpe': 8,
+          'type': 'compound',
+        },
+        {
+          'name': 'Incline Dumbbell Press',
+          'target': 'Upper Chest',
+          'sets_reps': '4 × 8–10',
+          'rpe': 8,
+          'type': 'compound',
+        },
+        {
+          'name': 'Seated Dumbbell Shoulder Press',
+          'target': 'Front Delts',
+          'sets_reps': '3 × 8–10',
+          'rpe': 7,
+          'type': 'compound',
+        },
+        {
+          'name': 'Dumbbell Lateral Raises',
+          'target': 'Side Delts',
+          'sets_reps': '3 × 12–15',
+          'rpe': 8,
+          'type': 'isolation',
+        },
+        {
+          'name': 'Cable Chest Fly',
+          'target': 'Chest Stretch',
+          'sets_reps': '3 × 12–15',
+          'rpe': 8,
+          'type': 'isolation',
+        },
+        {
+          'name': 'Rope Tricep Pushdown',
+          'target': 'Triceps',
+          'sets_reps': '3 × 10–12',
+          'rpe': 8,
+          'type': 'isolation',
+        },
+      ],
+    },
+    2: {
+      // Tuesday
+      'title': 'DAY 2 — PULL A (Back Thickness Focus)',
+      'exercises': [
+        {
+          'name': 'Deadlift',
+          'target': 'Full Back + Posterior Chain',
+          'sets_reps': '3 × 5–6',
+          'rpe': 8,
+          'type': 'compound',
+        },
+        {
+          'name': 'Lat Pulldown',
+          'target': 'Lats',
+          'sets_reps': '4 × 8–10',
+          'rpe': 8,
+          'type': 'compound',
+        },
+        {
+          'name': 'Barbell Bent Over Row',
+          'target': 'Mid Back',
+          'sets_reps': '4 × 8–10',
+          'rpe': 8,
+          'type': 'compound',
+        },
+        {
+          'name': 'Seated Cable Row',
+          'target': 'Back Thickness',
+          'sets_reps': '3 × 10–12',
+          'rpe': 8,
+          'type': 'isolation',
+        },
+        {
+          'name': 'Face Pulls',
+          'target': 'Rear Delts',
+          'sets_reps': '3 × 12–15',
+          'rpe': 7,
+          'type': 'isolation',
+        },
+        {
+          'name': 'EZ Bar Curl',
+          'target': 'Biceps',
+          'sets_reps': '3 × 10–12',
+          'rpe': 8,
+          'type': 'isolation',
+        },
+      ],
+    },
+    3: {
+      // Wednesday
+      'title': 'DAY 3 — LEGS A (Quad Focus)',
+      'exercises': [
+        {
+          'name': 'Barbell Squat',
+          'target': 'Quads + Glutes',
+          'sets_reps': '4 × 6–8',
+          'rpe': 8,
+          'type': 'compound',
+        },
+        {
+          'name': 'Leg Press',
+          'target': 'Quads',
+          'sets_reps': '4 × 10',
+          'rpe': 8,
+          'type': 'compound',
+        },
+        {
+          'name': 'Romanian Deadlift',
+          'target': 'Hamstrings',
+          'sets_reps': '3 × 8–10',
+          'rpe': 8,
+          'type': 'compound',
+        },
+        {
+          'name': 'Walking Lunges',
+          'target': 'Glutes + Quads',
+          'sets_reps': '3 × 12 steps',
+          'rpe': 7,
+          'type': 'isolation',
+        },
+        {
+          'name': 'Leg Extension',
+          'target': 'Quads',
+          'sets_reps': '3 × 12–15',
+          'rpe': 8,
+          'type': 'isolation',
+        },
+        {
+          'name': 'Standing Calf Raise',
+          'target': 'Calves',
+          'sets_reps': '4 × 15',
+          'rpe': 8,
+          'type': 'isolation',
+        },
+      ],
+    },
+    4: {
+      // Thursday
+      'title': 'DAY 4 — PUSH B (Shoulder Focus)',
+      'exercises': [
+        {
+          'name': 'Incline Barbell Bench Press',
+          'target': 'Upper Chest',
+          'sets_reps': '4 × 6–8',
+          'rpe': 8,
+          'type': 'compound',
+        },
+        {
+          'name': 'Flat Dumbbell Press',
+          'target': 'Chest',
+          'sets_reps': '3 × 8–10',
+          'rpe': 8,
+          'type': 'compound',
+        },
+        {
+          'name': 'Arnold Press',
+          'target': 'Shoulders',
+          'sets_reps': '4 × 8–10',
+          'rpe': 8,
+          'type': 'compound',
+        },
+        {
+          'name': 'Cable Lateral Raises',
+          'target': 'Side Delts',
+          'sets_reps': '3 × 12–15',
+          'rpe': 8,
+          'type': 'isolation',
+        },
+        {
+          'name': 'Pec Deck Fly',
+          'target': 'Chest Isolation',
+          'sets_reps': '3 × 12–15',
+          'rpe': 7,
+          'type': 'isolation',
+        },
+        {
+          'name': 'Overhead Tricep Extension',
+          'target': 'Long Head Triceps',
+          'sets_reps': '3 × 10–12',
+          'rpe': 8,
+          'type': 'isolation',
+        },
+      ],
+    },
+    5: {
+      // Friday
+      'title': 'DAY 5 — PULL B (Back Width Focus)',
+      'exercises': [
+        {
+          'name': 'Pull-Ups / Assisted Pull-Ups',
+          'target': 'Lats',
+          'sets_reps': '4 × 6–10',
+          'rpe': 8,
+          'type': 'compound',
+        },
+        {
+          'name': 'Chest Supported Row',
+          'target': 'Upper Back',
+          'sets_reps': '4 × 8–10',
+          'rpe': 8,
+          'type': 'compound',
+        },
+        {
+          'name': 'One Arm Dumbbell Row',
+          'target': 'Lats',
+          'sets_reps': '3 × 10',
+          'rpe': 8,
+          'type': 'compound',
+        },
+        {
+          'name': 'Straight Arm Pulldown',
+          'target': 'Lats',
+          'sets_reps': '3 × 12–15',
+          'rpe': 7,
+          'type': 'isolation',
+        },
+        {
+          'name': 'Dumbbell Hammer Curl',
+          'target': 'Biceps + Forearms',
+          'sets_reps': '3 × 10–12',
+          'rpe': 8,
+          'type': 'isolation',
+        },
+        {
+          'name': 'Preacher Curl',
+          'target': 'Biceps Peak',
+          'sets_reps': '3 × 12',
+          'rpe': 8,
+          'type': 'isolation',
+        },
+      ],
+    },
+    6: {
+      // Saturday
+      'title': 'DAY 6 — LEGS B (Hamstring + Glute Focus)',
+      'exercises': [
+        {
+          'name': 'Romanian Deadlift',
+          'target': 'Hamstrings',
+          'sets_reps': '4 × 8',
+          'rpe': 8,
+          'type': 'compound',
+        },
+        {
+          'name': 'Front Squat / Goblet Squat',
+          'target': 'Quads',
+          'sets_reps': '4 × 8–10',
+          'rpe': 8,
+          'type': 'compound',
+        },
+        {
+          'name': 'Bulgarian Split Squat',
+          'target': 'Glutes + Quads',
+          'sets_reps': '3 × 10 each leg',
+          'rpe': 8,
+          'type': 'compound',
+        },
+        {
+          'name': 'Lying Leg Curl',
+          'target': 'Hamstrings',
+          'sets_reps': '3 × 12',
+          'rpe': 8,
+          'type': 'isolation',
+        },
+        {
+          'name': 'Hip Thrust',
+          'target': 'Glutes',
+          'sets_reps': '3 × 10–12',
+          'rpe': 8,
+          'type': 'isolation',
+        },
+        {
+          'name': 'Seated Calf Raise',
+          'target': 'Calves',
+          'sets_reps': '4 × 15',
+          'rpe': 8,
+          'type': 'isolation',
+        },
+      ],
+    },
+    7: {
+      // Sunday
+      'title': 'DAY 7 — REST DAY',
+      'isRest': true,
+      'activities': [
+        'Light walking',
+        'Stretching',
+        'Foam rolling',
+        'Hydration',
+        'Good sleep',
+      ],
+    },
+  };
 
   UserProvider() {
     _initData();
@@ -24,6 +332,8 @@ class UserProvider with ChangeNotifier {
   Future<void> _initData() async {
     await LogStorageService.purgeExpiredLogs();
     await _loadFromPrefs();
+    await purgeObsoleteSystemLogs();
+    _checkWaterHabitCompletion();
     _evaluateRollingStreak();
   }
 
@@ -68,6 +378,25 @@ class UserProvider with ChangeNotifier {
       _continuousStreakDays = prefs.getInt('user_continuous_streak_days') ?? 0;
       _isRewardReadyToClaim = prefs.getBool('user_reward_ready') ?? false;
 
+      // Load custom habits
+      final String? habitsJson = prefs.getString('user_habits_vault');
+      if (habitsJson != null) {
+        final List<dynamic> decoded = jsonDecode(habitsJson);
+        _customHabitsList.clear();
+        _customHabitsList.addAll(
+          decoded.map((item) => HabitModel.fromJson(item)).toList(),
+        );
+      }
+
+      // Load habit history
+      final String? historyJson = prefs.getString('habit_history_vault');
+      if (historyJson != null) {
+        final Map<String, dynamic> decoded = jsonDecode(historyJson);
+        _habitHistory = decoded.map(
+          (key, value) => MapEntry(key, List<Map<String, dynamic>>.from(value)),
+        );
+      }
+
       final logs = await LogStorageService.loadLogs();
       _streakData = {
         for (var log in logs)
@@ -87,6 +416,12 @@ class UserProvider with ChangeNotifier {
       await prefs.setDouble('user_multiplier', _currentMultiplier);
       await prefs.setInt('user_continuous_streak_days', _continuousStreakDays);
       await prefs.setBool('user_reward_ready', _isRewardReadyToClaim);
+
+      // Save custom habits
+      final String habitsJson = jsonEncode(
+        _customHabitsList.map((h) => h.toJson()).toList(),
+      );
+      await prefs.setString('user_habits_vault', habitsJson);
 
       final List<Map<String, dynamic>> logs = historicalLog;
       await LogStorageService.saveLogs(logs);
@@ -275,20 +610,38 @@ class UserProvider with ChangeNotifier {
 
   void addHabit(HabitModel habit) {
     _customHabitsList.add(habit);
+    if (habit.isNotificationEnabled) {
+      NotificationService.instance.scheduleHabitNotification(habit);
+    }
+    _saveData();
     notifyListeners();
   }
 
   void updateHabit(HabitModel updatedHabit) {
     final index = _customHabitsList.indexWhere((h) => h.id == updatedHabit.id);
     if (index != -1) {
+      NotificationService.instance.cancelHabitNotification(
+        _customHabitsList[index],
+      );
       _customHabitsList[index] = updatedHabit;
+      if (updatedHabit.isNotificationEnabled) {
+        NotificationService.instance.scheduleHabitNotification(updatedHabit);
+      }
+      _saveData();
       notifyListeners();
     }
   }
 
   void deleteHabit(String habitId) {
-    _customHabitsList.removeWhere((h) => h.id == habitId);
-    notifyListeners();
+    final index = _customHabitsList.indexWhere((h) => h.id == habitId);
+    if (index != -1) {
+      NotificationService.instance.cancelHabitNotification(
+        _customHabitsList[index],
+      );
+      _customHabitsList.removeAt(index);
+      _saveData();
+      notifyListeners();
+    }
   }
 
   void addGymGate(GymGateModel gate) {
@@ -299,7 +652,36 @@ class UserProvider with ChangeNotifier {
   bool isHabitCompletedToday(String habitId) {
     final habit = _customHabitsList.firstWhere((h) => h.id == habitId);
     final today = _normalizeDate(DateTime.now());
+
+    // specialized Water Logic: Auto-complete based on End Time
+    if (habit.name.toLowerCase().contains('water') || habit.isIntervalHabit) {
+      if (habit.endTime != null) {
+        final now = DateTime.now();
+        final endDateTime = DateTime(
+          now.year,
+          now.month,
+          now.day,
+          habit.endTime!.hour,
+          habit.endTime!.minute,
+        );
+        if (now.isAfter(endDateTime)) return true;
+      }
+      return false; // Water habit is never "Completed" by user action before end time
+    }
+
     return habit.completionDates.any((date) => _normalizeDate(date) == today);
+  }
+
+  void incrementWaterIntake(String habitId) {
+    final index = _customHabitsList.indexWhere((h) => h.id == habitId);
+    if (index != -1) {
+      final habit = _customHabitsList[index];
+      _customHabitsList[index] = habit.copyWith(
+        waterIntake: habit.waterIntake + 1,
+      );
+      _saveData();
+      notifyListeners();
+    }
   }
 
   void toggleHabitCompletion(String habitId, StatsProvider stats) {
@@ -318,11 +700,106 @@ class UserProvider with ChangeNotifier {
         newDates.add(today);
         // Award attributes only on completion
         stats.addAttributeReward(habit.attributeRewards);
+
+        // LOG TO HISTORY (Normal Habits)
+        _logHabitToHistory(habit);
       }
 
       _customHabitsList[index] = habit.copyWith(completionDates: newDates);
+      _saveData();
       notifyListeners();
     }
+  }
+
+  void _logHabitToHistory(HabitModel habit, {String status = 'completed'}) {
+    final todayStr = _normalizeDate(
+      DateTime.now(),
+    ).toIso8601String().split('T')[0];
+    final logEntry = {
+      'habitId': habit.id,
+      'name': habit.name.toUpperCase(),
+      'status': status,
+      if (habit.name.toLowerCase().contains('water'))
+        'intake': habit.waterIntake,
+    };
+
+    _habitHistory.putIfAbsent(todayStr, () => []);
+
+    // Prevent duplicate logs for the same habit on the same day
+    _habitHistory[todayStr]!.removeWhere(
+      (entry) => entry['habitId'] == habit.id,
+    );
+    _habitHistory[todayStr]!.add(logEntry);
+
+    _saveHistory();
+  }
+
+  Future<void> _saveHistory() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('habit_history_vault', jsonEncode(_habitHistory));
+    } catch (e) {
+      debugPrint("Error saving habit history: $e");
+    }
+  }
+
+  Future<void> purgeObsoleteSystemLogs() async {
+    final today = _normalizeDate(DateTime.now());
+    final keysToRemove = <String>[];
+
+    _habitHistory.forEach((dateKey, logs) {
+      try {
+        final logDate = DateTime.parse(dateKey);
+        if (today.difference(logDate).inDays.abs() > 30) {
+          keysToRemove.add(dateKey);
+        }
+      } catch (e) {
+        keysToRemove.add(dateKey); // Remove invalid keys
+      }
+    });
+
+    if (keysToRemove.isNotEmpty) {
+      for (final key in keysToRemove) {
+        _habitHistory.remove(key);
+      }
+      await _saveHistory();
+    }
+  }
+
+  void _checkWaterHabitCompletion() {
+    // This logic auto-logs water habits if their end time has passed
+    // but they haven't been logged for "today" yet.
+    final now = DateTime.now();
+    for (var habit in _customHabitsList) {
+      if (habit.name.toLowerCase().contains('water') || habit.isIntervalHabit) {
+        if (habit.endTime != null) {
+          final endDateTime = DateTime(
+            now.year,
+            now.month,
+            now.day,
+            habit.endTime!.hour,
+            habit.endTime!.minute,
+          );
+          if (now.isAfter(endDateTime)) {
+            _logHabitToHistory(habit, status: 'end_reached');
+          }
+        }
+      }
+    }
+  }
+
+  List<Map<String, dynamic>> getLogsForPast30Days() {
+    // Flattens the history map into a chronological list
+    final List<Map<String, dynamic>> flatLogs = [];
+    final sortedKeys = _habitHistory.keys.toList()
+      ..sort((a, b) => b.compareTo(a));
+
+    for (var dateKey in sortedKeys) {
+      for (var log in _habitHistory[dateKey]!) {
+        flatLogs.add({'date': dateKey, ...log});
+      }
+    }
+    return flatLogs;
   }
 
   List<Map<String, dynamic>> get historicalLog {

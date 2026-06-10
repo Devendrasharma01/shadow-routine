@@ -17,6 +17,13 @@ class HabitModel {
   final Map<String, int> attributeRewards;
   final bool isNotificationEnabled;
 
+  // Interval Scheduling Fields
+  final bool isIntervalHabit;
+  final TimeOfDay? startTime;
+  final TimeOfDay? endTime;
+  final Duration? reminderInterval;
+  final int waterIntake;
+
   HabitModel({
     required this.id,
     required this.name,
@@ -29,6 +36,11 @@ class HabitModel {
     this.completionDates = const [],
     this.attributeRewards = const {},
     this.isNotificationEnabled = false,
+    this.isIntervalHabit = false,
+    this.startTime,
+    this.endTime,
+    this.reminderInterval,
+    this.waterIntake = 0,
   });
 
   Color get glowColor {
@@ -55,6 +67,11 @@ class HabitModel {
     List<DateTime>? completionDates,
     Map<String, int>? attributeRewards,
     bool? isNotificationEnabled,
+    bool? isIntervalHabit,
+    TimeOfDay? startTime,
+    TimeOfDay? endTime,
+    Duration? reminderInterval,
+    int? waterIntake,
   }) {
     return HabitModel(
       id: id,
@@ -69,6 +86,80 @@ class HabitModel {
       attributeRewards: attributeRewards ?? this.attributeRewards,
       isNotificationEnabled:
           isNotificationEnabled ?? this.isNotificationEnabled,
+      isIntervalHabit: isIntervalHabit ?? this.isIntervalHabit,
+      startTime: startTime ?? this.startTime,
+      endTime: endTime ?? this.endTime,
+      reminderInterval: reminderInterval ?? this.reminderInterval,
+      waterIntake: waterIntake ?? this.waterIntake,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'type': type.index,
+      'difficulty': difficulty.index,
+      'reminderTime': reminderTime != null
+          ? {'hour': reminderTime!.hour, 'minute': reminderTime!.minute}
+          : null,
+      'repeatDays': repeatDays,
+      'icon': icon.codePoint,
+      'streak': streak,
+      'completionDates': completionDates
+          .map((e) => e.toIso8601String())
+          .toList(),
+      'attributeRewards': attributeRewards,
+      'isNotificationEnabled': isNotificationEnabled,
+      'isIntervalHabit': isIntervalHabit,
+      'startTime': startTime != null
+          ? {'hour': startTime!.hour, 'minute': startTime!.minute}
+          : null,
+      'endTime': endTime != null
+          ? {'hour': endTime!.hour, 'minute': endTime!.minute}
+          : null,
+      'reminderInterval': reminderInterval?.inMinutes,
+      'waterIntake': waterIntake,
+    };
+  }
+
+  factory HabitModel.fromJson(Map<String, dynamic> json) {
+    return HabitModel(
+      id: json['id'],
+      name: json['name'],
+      type: HabitType.values[json['type'] ?? 0],
+      difficulty: HabitDifficulty.values[json['difficulty'] ?? 1],
+      reminderTime: json['reminderTime'] != null
+          ? TimeOfDay(
+              hour: json['reminderTime']['hour'],
+              minute: json['reminderTime']['minute'],
+            )
+          : null,
+      repeatDays: List<int>.from(json['repeatDays'] ?? [1, 2, 3, 4, 5, 6, 7]),
+      icon: IconData(json['icon'] ?? 0xe0b7, fontFamily: 'MaterialIcons'),
+      streak: json['streak'] ?? 0,
+      completionDates: (json['completionDates'] as List? ?? [])
+          .map((e) => DateTime.parse(e))
+          .toList(),
+      attributeRewards: Map<String, int>.from(json['attributeRewards'] ?? {}),
+      isNotificationEnabled: json['isNotificationEnabled'] ?? false,
+      isIntervalHabit: json['isIntervalHabit'] ?? false,
+      startTime: json['startTime'] != null
+          ? TimeOfDay(
+              hour: json['startTime']['hour'],
+              minute: json['startTime']['minute'],
+            )
+          : null,
+      endTime: json['endTime'] != null
+          ? TimeOfDay(
+              hour: json['endTime']['hour'],
+              minute: json['endTime']['minute'],
+            )
+          : null,
+      reminderInterval: json['reminderInterval'] != null
+          ? Duration(minutes: json['reminderInterval'])
+          : null,
+      waterIntake: json['waterIntake'] ?? 0,
     );
   }
 }

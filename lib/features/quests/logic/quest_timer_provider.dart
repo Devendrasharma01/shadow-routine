@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../settings/logic/settings_provider.dart';
 
 enum QuestState { initial, running, finished, completed }
@@ -22,6 +24,57 @@ class QuestTimerProvider with ChangeNotifier {
   // Logic Fix: Track if any quest is currently active
   bool _isAnyQuestActive = false;
   bool get isAnyQuestActive => _isAnyQuestActive;
+
+  QuestTimerProvider() {
+    _loadDailyQuestsState();
+  }
+
+  String get _todayKey {
+    final now = DateTime.now();
+    return "quests_${now.year}_${now.month}_${now.day}";
+  }
+
+  Future<void> _loadDailyQuestsState() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final String? data = prefs.getString(_todayKey);
+
+      if (data != null) {
+        final List<dynamic> decoded = jsonDecode(data);
+        for (var item in decoded) {
+          final String id = item['id'];
+          final bool isCompleted = item['isCompleted'] ?? false;
+          if (isCompleted) {
+            final questData = _getOrInitQuest(id);
+            questData.state = QuestState.completed;
+          }
+        }
+      } else {
+        // Condition B: New Day - cleanup old keys if necessary
+        // (Optional: can iterate and remove old 'quests_' keys to save space)
+        _quests.clear();
+      }
+      notifyListeners();
+    } catch (e) {
+      debugPrint("Error loading quest state: $e");
+    }
+  }
+
+  Future<void> _saveDailyQuestsState() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final List<Map<String, dynamic>> data = _quests.entries.map((e) {
+        return {
+          'id': e.key,
+          'isCompleted': e.value.state == QuestState.completed,
+        };
+      }).toList();
+
+      await prefs.setString(_todayKey, jsonEncode(data));
+    } catch (e) {
+      debugPrint("Error saving quest state: $e");
+    }
+  }
 
   int get completedQuestsCount =>
       _quests.values.where((q) => q.state == QuestState.completed).length;
@@ -88,6 +141,7 @@ class QuestTimerProvider with ChangeNotifier {
       data.state = QuestState.completed;
       // Allow starting new quests again
       _isAnyQuestActive = false;
+      _saveDailyQuestsState();
       notifyListeners();
     }
   }
