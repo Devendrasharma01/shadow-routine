@@ -6,27 +6,44 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../status/logic/user_provider.dart';
 
-class BlueGateWorkoutScreen extends StatefulWidget {
+class DungeonGateDashboard extends StatefulWidget {
   final int dayIndex;
+  final String routineType; // 'BLUE_GATE' or 'DARK_GATE'
 
-  const BlueGateWorkoutScreen({super.key, required this.dayIndex});
+  const DungeonGateDashboard({
+    super.key,
+    required this.dayIndex,
+    required this.routineType,
+  });
 
   @override
-  State<BlueGateWorkoutScreen> createState() => _BlueGateWorkoutScreenState();
+  State<DungeonGateDashboard> createState() => _DungeonGateDashboardState();
 }
 
-class _BlueGateWorkoutScreenState extends State<BlueGateWorkoutScreen> {
+class _DungeonGateDashboardState extends State<DungeonGateDashboard> {
   late Map<String, List<Map<String, dynamic>>> _setsLogged;
   bool _initialized = false;
   int? _activeExerciseIndex;
   final Map<int, int?> _countdownValues = {};
   final Map<int, Timer?> _timers = {};
   bool _isLoading = true;
-  static const neonBlue = Color(0xFF00D1FF);
+
+  Color get _themeColor {
+    switch (widget.routineType) {
+      case 'BLUE_GATE':
+        return const Color(0xFF00D1FF);
+      case 'DARK_GATE':
+        return const Color(0xFFB44BFF);
+      case 'RED_GATE':
+        return const Color(0xFFFF4B6B);
+      default:
+        return const Color(0xFF00D1FF);
+    }
+  }
 
   String get _storageKey {
     final date = DateTime.now().toIso8601String().split('T')[0];
-    return 'workout_log_blue_gate_${widget.dayIndex}_$date';
+    return 'workout_log_${widget.routineType}_${widget.dayIndex}_$date';
   }
 
   @override
@@ -40,16 +57,45 @@ class _BlueGateWorkoutScreenState extends State<BlueGateWorkoutScreen> {
   }
 
   void _initializeSets() {
-    final todayData = UserProvider.rankEWorkoutRoutine[widget.dayIndex];
-    if (todayData != null && todayData['exercises'] != null) {
-      final exercises = todayData['exercises'] as List<dynamic>;
+    final Map<String, dynamic>? todayData;
+    switch (widget.routineType) {
+      case 'BLUE_GATE':
+        todayData = UserProvider.rankEWorkoutRoutine[widget.dayIndex];
+        break;
+      case 'DARK_GATE':
+        todayData = UserProvider.darkGateWorkoutRoutine[widget.dayIndex];
+        break;
+      case 'RED_GATE':
+        todayData = UserProvider.redGateWorkoutRoutine[widget.dayIndex];
+        break;
+      default:
+        todayData = null;
+    }
+
+    if (todayData != null) {
+      final List<dynamic> exercises =
+          todayData['exercises'] as List<dynamic>? ?? [];
+      final List<dynamic> coreExercises =
+          todayData['coreExercises'] as List<dynamic>? ?? [];
+      final List<dynamic> allExercises = [...exercises, ...coreExercises];
+
       _setsLogged = {
-        for (var ex in exercises)
+        for (var ex in allExercises)
           ex['name'].toString(): List.generate(
-            _parseSets(ex['sets_reps'].toString()),
+            _parseSets(ex),
             (i) => {"setNum": i + 1, "weight": 0.0, "isDone": false},
           ),
       };
+    }
+  }
+
+  int _parseSets(Map<String, dynamic> ex) {
+    if (ex.containsKey('sets')) return ex['sets'] as int;
+    try {
+      final setsReps = ex['sets_reps'].toString();
+      return int.parse(setsReps.split('×')[0].trim());
+    } catch (e) {
+      return 3;
     }
   }
 
@@ -70,7 +116,7 @@ class _BlueGateWorkoutScreenState extends State<BlueGateWorkoutScreen> {
           _isLoading = false;
         });
       } catch (e) {
-        debugPrint("Error loading blue gate progress: $e");
+        debugPrint("Error loading progress: $e");
         setState(() => _isLoading = false);
       }
     } else {
@@ -81,14 +127,6 @@ class _BlueGateWorkoutScreenState extends State<BlueGateWorkoutScreen> {
   Future<void> _saveProgress() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_storageKey, jsonEncode(_setsLogged));
-  }
-
-  int _parseSets(String setsReps) {
-    try {
-      return int.parse(setsReps.split('×')[0].trim());
-    } catch (e) {
-      return 3;
-    }
   }
 
   @override
@@ -114,13 +152,8 @@ class _BlueGateWorkoutScreenState extends State<BlueGateWorkoutScreen> {
     _startTimer(index);
   }
 
-  void _showWeightInput(
-    int index,
-    int setIndex,
-    List<dynamic> exercises,
-  ) async {
-    final name = exercises[index]['name'];
-    final sets = _setsLogged[name]!;
+  void _showWeightInput(int index, int setIndex, String exerciseName) async {
+    final sets = _setsLogged[exerciseName]!;
 
     if (setIndex > 0 && !sets[setIndex - 1]['isDone']) {
       return;
@@ -134,6 +167,7 @@ class _BlueGateWorkoutScreenState extends State<BlueGateWorkoutScreen> {
       builder: (context) => WeightInputDialog(
         setIndex: setIndex,
         initialWeight: sets[setIndex]['weight'],
+        themeColor: _themeColor,
       ),
     );
 
@@ -185,13 +219,26 @@ class _BlueGateWorkoutScreenState extends State<BlueGateWorkoutScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Scaffold(
-        backgroundColor: Color(0xFF020507),
-        body: Center(child: CircularProgressIndicator(color: neonBlue)),
+      return Scaffold(
+        backgroundColor: const Color(0xFF020507),
+        body: Center(child: CircularProgressIndicator(color: _themeColor)),
       );
     }
 
-    final todayData = UserProvider.rankEWorkoutRoutine[widget.dayIndex];
+    final Map<String, dynamic>? todayData;
+    switch (widget.routineType) {
+      case 'BLUE_GATE':
+        todayData = UserProvider.rankEWorkoutRoutine[widget.dayIndex];
+        break;
+      case 'DARK_GATE':
+        todayData = UserProvider.darkGateWorkoutRoutine[widget.dayIndex];
+        break;
+      case 'RED_GATE':
+        todayData = UserProvider.redGateWorkoutRoutine[widget.dayIndex];
+        break;
+      default:
+        todayData = null;
+    }
 
     if (todayData == null) {
       return _buildLoadingGate();
@@ -203,9 +250,12 @@ class _BlueGateWorkoutScreenState extends State<BlueGateWorkoutScreen> {
         todayData['rest_compound']?.toString() ?? "90–120s";
     final String restIsolation =
         todayData['rest_isolation']?.toString() ?? "45–60s";
-    final bool isSunday = widget.dayIndex == 7;
+    final bool isSunday = todayData['isRest'] ?? false;
     final List<dynamic> exercises =
         todayData['exercises'] as List<dynamic>? ?? [];
+    final bool hasCore = todayData['hasCore'] ?? false;
+    final List<dynamic> coreExercises =
+        todayData['coreExercises'] as List<dynamic>? ?? [];
 
     return Scaffold(
       backgroundColor: const Color(0xFF020507),
@@ -219,7 +269,7 @@ class _BlueGateWorkoutScreenState extends State<BlueGateWorkoutScreen> {
               height: 300,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: neonBlue.withValues(alpha: 0.1),
+                color: _themeColor.withValues(alpha: 0.1),
               ),
             ),
           ),
@@ -227,6 +277,7 @@ class _BlueGateWorkoutScreenState extends State<BlueGateWorkoutScreen> {
           CustomScrollView(
             physics: const BouncingScrollPhysics(),
             slivers: [
+              // Header
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(25, 60, 25, 20),
@@ -239,9 +290,9 @@ class _BlueGateWorkoutScreenState extends State<BlueGateWorkoutScreen> {
                           Expanded(
                             child: Text(
                               screenTitle,
-                              style: const TextStyle(
-                                color: neonBlue,
-                                fontSize: 28,
+                              style: TextStyle(
+                                color: _themeColor,
+                                fontSize: 24,
                                 fontWeight: FontWeight.w900,
                                 letterSpacing: 1,
                               ),
@@ -262,7 +313,7 @@ class _BlueGateWorkoutScreenState extends State<BlueGateWorkoutScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              '${exercises.length} Exercises',
+                              '${exercises.length + coreExercises.length} Exercises',
                               style: const TextStyle(
                                 color: Colors.white54,
                                 fontSize: 14,
@@ -292,7 +343,7 @@ class _BlueGateWorkoutScreenState extends State<BlueGateWorkoutScreen> {
                               backgroundColor: Colors.white.withValues(
                                 alpha: 0.05,
                               ),
-                              color: neonBlue,
+                              color: _themeColor,
                               minHeight: 6,
                             ),
                           ),
@@ -319,36 +370,38 @@ class _BlueGateWorkoutScreenState extends State<BlueGateWorkoutScreen> {
                 ),
               ),
 
+              // Standard Exercises List
               if (!isSunday)
                 SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   sliver: SliverList(
                     delegate: SliverChildBuilderDelegate((context, index) {
                       final ex = exercises[index] as Map<String, dynamic>;
-                      final String name = ex['name'];
-                      final List<Map<String, dynamic>> sets =
-                          _setsLogged[name]!;
-                      final bool isCompleted = sets.every((s) => s['isDone']);
-
-                      final bool isLocked =
-                          _activeExerciseIndex != null &&
-                          _activeExerciseIndex != index &&
-                          !isCompleted;
-
-                      return IgnorePointer(
-                        ignoring: isLocked,
-                        child: Opacity(
-                          opacity: isLocked ? 0.4 : 1.0,
-                          child: _buildExerciseCard(
-                            index,
-                            ex,
-                            sets,
-                            isCompleted,
-                            exercises,
-                          ),
-                        ),
-                      );
+                      return _buildExerciseRow(index, ex);
                     }, childCount: exercises.length),
+                  ),
+                ),
+
+              // Core Upgrade Header
+              if (!isSunday && hasCore)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 30, 20, 15),
+                    child: _buildCoreHeader(),
+                  ),
+                ),
+
+              // Core Exercises List
+              if (!isSunday && hasCore)
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      final ex = coreExercises[index] as Map<String, dynamic>;
+                      // Offset index to avoid collision with standard exercises for state tracking
+                      final int globalIndex = exercises.length + index;
+                      return _buildExerciseRow(globalIndex, ex);
+                    }, childCount: coreExercises.length),
                   ),
                 ),
 
@@ -359,6 +412,52 @@ class _BlueGateWorkoutScreenState extends State<BlueGateWorkoutScreen> {
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildCoreHeader() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: const Color(0xFFB44BFF).withValues(alpha: 0.1),
+            border: Border.all(color: const Color(0xFFB44BFF)),
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: const Text(
+            '[ EXTRA PROTOCOL: SYSTEM CORE UPGRADE ]',
+            style: TextStyle(
+              color: Color(0xFFB44BFF),
+              fontSize: 10,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1,
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        const Divider(color: Colors.white10),
+      ],
+    );
+  }
+
+  Widget _buildExerciseRow(int index, Map<String, dynamic> ex) {
+    final String name = ex['name'];
+    final List<Map<String, dynamic>> sets = _setsLogged[name]!;
+    final bool isCompleted = sets.every((s) => s['isDone']);
+
+    final bool isLocked =
+        _activeExerciseIndex != null &&
+        _activeExerciseIndex != index &&
+        !isCompleted;
+
+    return IgnorePointer(
+      ignoring: isLocked,
+      child: Opacity(
+        opacity: isLocked ? 0.4 : 1.0,
+        child: _buildExerciseCard(index, ex, sets, isCompleted),
       ),
     );
   }
@@ -395,7 +494,6 @@ class _BlueGateWorkoutScreenState extends State<BlueGateWorkoutScreen> {
     Map<String, dynamic> ex,
     List<Map<String, dynamic>> sets,
     bool isCompleted,
-    List<dynamic> exercises,
   ) {
     final bool isActive = _activeExerciseIndex == index;
     final int? countdown = _countdownValues[index];
@@ -403,7 +501,7 @@ class _BlueGateWorkoutScreenState extends State<BlueGateWorkoutScreen> {
     final Color cardAccent = isCompleted
         ? const Color(0xFF00FF94)
         : isActive
-        ? neonBlue
+        ? _themeColor
         : Colors.white10;
 
     return Container(
@@ -415,7 +513,7 @@ class _BlueGateWorkoutScreenState extends State<BlueGateWorkoutScreen> {
           color: isCompleted
               ? const Color(0xFF00FF94).withValues(alpha: 0.5)
               : isActive
-              ? neonBlue.withValues(alpha: 0.4)
+              ? _themeColor.withValues(alpha: 0.4)
               : Colors.white.withValues(alpha: 0.05),
           width: 1.5,
         ),
@@ -469,8 +567,8 @@ class _BlueGateWorkoutScreenState extends State<BlueGateWorkoutScreen> {
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         _buildInfoTag(
-                          ex['sets_reps'].toString(),
-                          neonBlue.withValues(alpha: 0.2),
+                          '${ex['sets'] ?? ex['sets_reps']} ${ex.containsKey('reps') ? '× ${ex['reps']}' : ''}',
+                          _themeColor.withValues(alpha: 0.2),
                           Colors.white70,
                         ),
                         const SizedBox(height: 6),
@@ -515,7 +613,7 @@ class _BlueGateWorkoutScreenState extends State<BlueGateWorkoutScreen> {
 
                         return GestureDetector(
                           onTap: isEditable
-                              ? () => _showWeightInput(index, i, exercises)
+                              ? () => _showWeightInput(index, i, ex['name'])
                               : null,
                           child: Container(
                             margin: const EdgeInsets.only(right: 8),
@@ -523,19 +621,21 @@ class _BlueGateWorkoutScreenState extends State<BlueGateWorkoutScreen> {
                             height: 32,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: isDone ? neonBlue : Colors.transparent,
+                              color: isDone ? _themeColor : Colors.transparent,
                               border: Border.all(
                                 color: isDone
                                     ? Colors.transparent
                                     : isNext
-                                    ? neonBlue
+                                    ? _themeColor
                                     : Colors.white24,
                                 width: 1.5,
                               ),
                               boxShadow: isDone
                                   ? [
                                       BoxShadow(
-                                        color: neonBlue.withValues(alpha: 0.3),
+                                        color: _themeColor.withValues(
+                                          alpha: 0.3,
+                                        ),
                                         blurRadius: 8,
                                       ),
                                     ]
@@ -562,13 +662,7 @@ class _BlueGateWorkoutScreenState extends State<BlueGateWorkoutScreen> {
                         );
                       }),
                     ),
-                    _buildActionButton(
-                      index,
-                      isCompleted,
-                      isActive,
-                      countdown,
-                      exercises,
-                    ),
+                    _buildActionButton(index, isCompleted, isActive, countdown),
                   ],
                 ),
               ],
@@ -584,7 +678,6 @@ class _BlueGateWorkoutScreenState extends State<BlueGateWorkoutScreen> {
     bool isCompleted,
     bool isActive,
     int? countdown,
-    List<dynamic> exercises,
   ) {
     if (isCompleted) {
       return Container(
@@ -612,14 +705,14 @@ class _BlueGateWorkoutScreenState extends State<BlueGateWorkoutScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
-            color: neonBlue.withValues(alpha: 0.1),
+            color: _themeColor.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(4),
-            border: Border.all(color: neonBlue),
+            border: Border.all(color: _themeColor),
           ),
           child: const Text(
             '[ START QUEST ]',
             style: TextStyle(
-              color: neonBlue,
+              color: Colors.white,
               fontSize: 10,
               fontWeight: FontWeight.w900,
             ),
@@ -634,14 +727,14 @@ class _BlueGateWorkoutScreenState extends State<BlueGateWorkoutScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
-            color: neonBlue.withValues(alpha: 0.1),
+            color: _themeColor.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(4),
-            border: Border.all(color: neonBlue),
+            border: Border.all(color: _themeColor),
           ),
           child: const Text(
             '[ START NEXT SET ]',
             style: TextStyle(
-              color: neonBlue,
+              color: Colors.white,
               fontSize: 10,
               fontWeight: FontWeight.w900,
             ),
@@ -704,12 +797,12 @@ class _BlueGateWorkoutScreenState extends State<BlueGateWorkoutScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const CircularProgressIndicator(color: neonBlue),
+            CircularProgressIndicator(color: _themeColor),
             const SizedBox(height: 20),
             Text(
               "[ SYSTEM DIRECTIVE: LOADING GATE INSTANCE ]",
               style: TextStyle(
-                color: neonBlue.withValues(alpha: 0.7),
+                color: _themeColor.withValues(alpha: 0.7),
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
                 letterSpacing: 1.2,
@@ -790,10 +883,12 @@ class _BlueGateWorkoutScreenState extends State<BlueGateWorkoutScreen> {
 class WeightInputDialog extends StatefulWidget {
   final int setIndex;
   final double initialWeight;
+  final Color themeColor;
   const WeightInputDialog({
     super.key,
     required this.setIndex,
     this.initialWeight = 0.0,
+    required this.themeColor,
   });
 
   @override
@@ -826,10 +921,10 @@ class _WeightInputDialogState extends State<WeightInputDialog> {
         decoration: BoxDecoration(
           color: const Color(0xFF0A0E12),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFF00D1FF), width: 1.5),
+          border: Border.all(color: widget.themeColor, width: 1.5),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF00D1FF).withValues(alpha: 0.2),
+              color: widget.themeColor.withValues(alpha: 0.2),
               blurRadius: 20,
             ),
           ],
@@ -839,8 +934,8 @@ class _WeightInputDialogState extends State<WeightInputDialog> {
           children: [
             Text(
               '[ UPDATE STATS: SET ${widget.setIndex + 1} ]',
-              style: const TextStyle(
-                color: Color(0xFF00D1FF),
+              style: TextStyle(
+                color: widget.themeColor,
                 fontSize: 12,
                 fontWeight: FontWeight.w900,
                 letterSpacing: 1,
@@ -881,15 +976,15 @@ class _WeightInputDialogState extends State<WeightInputDialog> {
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF00D1FF).withValues(alpha: 0.1),
+                  color: widget.themeColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFF00D1FF)),
+                  border: Border.all(color: widget.themeColor),
                 ),
-                child: const Center(
+                child: Center(
                   child: Text(
                     '[ COMMIT ATTRIBUTES ]',
                     style: TextStyle(
-                      color: Color(0xFF00D1FF),
+                      color: widget.themeColor,
                       fontWeight: FontWeight.w900,
                       fontSize: 12,
                     ),

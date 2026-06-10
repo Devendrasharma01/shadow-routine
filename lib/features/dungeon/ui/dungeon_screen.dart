@@ -8,7 +8,7 @@ import '../../status/logic/stats_provider.dart';
 import '../../quests/logic/quest_timer_provider.dart';
 import '../../habits/ui/habit_creation_screen.dart';
 import '../../quests/ui/gym_workout_screen.dart';
-import '../../quests/ui/blue_gate_workout_screen.dart';
+import '../../quests/ui/dungeon_gate_dashboard.dart';
 import '../../../data/models/habit_model.dart';
 import '../../../data/models/gym_gate_model.dart';
 import '../../../core/services/gym_split_service.dart';
@@ -551,7 +551,7 @@ class _DungeonScreenState extends State<DungeonScreen>
       GymGateModel(
         id: 'rank_e',
         rank: 'E',
-        title: 'RANK E — BLUE GATE',
+        title: 'BLUE GATE',
         description: 'BASIC PHYSICAL CONDITIONING PROTOCOL',
         reward: 'XP & RECOVERY',
         color: const Color(0xFF00D1FF),
@@ -559,18 +559,18 @@ class _DungeonScreenState extends State<DungeonScreen>
       GymGateModel(
         id: 'rank_c',
         rank: 'C',
-        title: 'RANK C — RED GATE',
+        title: 'VIOLET GATE',
         description: 'ADVANCED STRENGTH PROTOCOL',
         reward: 'HIGH XP & STATS',
-        color: const Color(0xFFFF4B6B),
+        color: const Color(0xFFB44BFF),
       ),
       GymGateModel(
         id: 'rank_b',
         rank: 'B',
-        title: 'RANK B — DUNGEON',
+        title: 'RED GATE',
         description: 'ELITE COMBAT CONDITIONING',
         reward: 'MASSIVE XP',
-        color: const Color(0xFFB44BFF),
+        color: const Color(0xFFFF4B6B),
       ),
     ];
 
@@ -704,12 +704,18 @@ class _GymGateCardState extends State<_GymGateCard>
           return;
         }
 
-        if (gate.id == 'rank_e') {
+        if (gate.id == 'rank_e' || gate.id == 'rank_c' || gate.id == 'rank_b') {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) =>
-                  BlueGateWorkoutScreen(dayIndex: DateTime.now().weekday),
+              builder: (context) => DungeonGateDashboard(
+                dayIndex: DateTime.now().weekday,
+                routineType: gate.id == 'rank_e'
+                    ? 'BLUE_GATE'
+                    : gate.id == 'rank_c'
+                    ? 'DARK_GATE'
+                    : 'RED_GATE',
+              ),
             ),
           );
         } else {
