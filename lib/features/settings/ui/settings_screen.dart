@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../logic/settings_provider.dart';
 import '../../../core/providers/player_data_manager.dart';
+import '../../registration/ui/hunter_login_screen.dart';
 import '../../status/logic/user_provider.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -60,6 +61,13 @@ class SettingsScreen extends StatelessWidget {
                 subtitle: 'Connect to cloud save',
               ),
               _buildSettingTile(
+                icon: Icons.logout,
+                title: 'LOGOUT',
+                subtitle: 'Disconnect session without losing progress',
+                textColor: const Color(0xFF00E5FF),
+                onTap: () => _showLogoutConfirmation(context),
+              ),
+              _buildSettingTile(
                 icon: Icons.refresh,
                 title: 'Hard Reset (Debug)',
                 subtitle: 'Reset level, title, and attributes',
@@ -78,6 +86,62 @@ class SettingsScreen extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  void _showLogoutConfirmation(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.85),
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFF0A0F18),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: const BorderSide(color: Color(0xFF00E5FF), width: 1.5),
+        ),
+        title: const Text(
+          '[ SYSTEM: LOGOUT ]',
+          style: TextStyle(
+            color: Color(0xFF00E5FF),
+            fontFamily: 'Courier',
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 1.5,
+          ),
+        ),
+        content: const Text(
+          'Disconnect from the System? Your saved progress, stats, and inventory will remain intact.',
+          style: TextStyle(color: Colors.white70, fontSize: 13, height: 1.5),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text(
+              'CANCEL',
+              style: TextStyle(color: Colors.white38),
+            ),
+          ),
+          TextButton(
+            onPressed: () async {
+              final playerData = context.read<PlayerDataManager>();
+              Navigator.pop(dialogContext);
+              await playerData.logout();
+              if (!context.mounted) return;
+              Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute(builder: (_) => const HunterLoginScreen()),
+                (route) => false,
+              );
+            },
+            child: const Text(
+              'LOGOUT',
+              style: TextStyle(
+                color: Color(0xFF00E5FF),
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

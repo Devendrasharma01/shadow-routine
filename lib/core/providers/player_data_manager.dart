@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../features/shop_rewards/data/shop_item.dart';
 import '../../features/shop_rewards/data/shop_repository.dart';
 import '../../features/settings/logic/settings_provider.dart';
+import '../../features/registration/data/hunter_class_model.dart';
 
 class SoloAvatarModel {
   final String name;
@@ -27,10 +28,27 @@ class SoloAvatarModel {
 class PlayerDataManager with ChangeNotifier {
   // --- Profile Info ---
   String _name = 'SUNG JIN-WOO';
+  String _email = '';
   String _title = 'NONE';
+  bool _isRegistered = false;
+  bool _isLoggedIn = false;
+  bool _isInitialized = false;
   bool _isStatPackageApplied = false;
+  bool _canChangeTitle = false;
   int _availableStatPoints = 5;
   int _manaCrystals = 12500;
+
+  bool get isRegistered => _isRegistered;
+  bool get isLoggedIn => _isLoggedIn;
+  bool get isInitialized => _isInitialized;
+  bool get isStatPackageApplied => _isStatPackageApplied;
+  String get email => _email;
+  bool get canChangeTitle => _canChangeTitle;
+
+  bool checkTitleChangeEligibility() {
+    // TODO: Add future unlock conditions here
+    return false;
+  }
 
   // --- Avatar System ---
   String? _currentAvatarAsset;
@@ -347,12 +365,17 @@ class PlayerDataManager with ChangeNotifier {
   }
 
   Future<void> _initData() async {
-    await _loadFromPrefs();
-    _recalculateStats();
-    await _syncBackgroundDepletion();
-    _startHpDepletion();
-    _rank = _getRankName(_level);
-    _checkJobQuestTimer();
+    try {
+      await _loadFromPrefs();
+      _recalculateStats();
+      await _syncBackgroundDepletion();
+      _startHpDepletion();
+      _rank = _getRankName(_level);
+      _checkJobQuestTimer();
+    } finally {
+      _isInitialized = true;
+      notifyListeners();
+    }
   }
 
   void _checkJobQuestTimer() {
@@ -378,15 +401,21 @@ class PlayerDataManager with ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       _name = prefs.getString('player_name') ?? 'SUNG JIN-WOO';
+      _email = prefs.getString('player_email') ?? '';
       _title = prefs.getString('player_title') ?? 'NONE';
+      _isRegistered = prefs.getBool('is_registered') ?? false;
+      // Legacy pre-login installs have is_registered == true without is_logged_in.
+      _isLoggedIn = prefs.getBool('is_logged_in') ?? _isRegistered;
       _isStatPackageApplied = prefs.getBool('stat_package_applied') ?? false;
+      _canChangeTitle = prefs.getBool('can_change_title') ?? false;
       _level = prefs.getInt('player_level') ?? 1;
       _manaCrystals = prefs.getInt('player_mana_crystals') ?? 12500;
       _maxXp = (_level * 100) * 1.5;
       _currentXp = prefs.getDouble('player_xp') ?? 0.0;
       _strBase = prefs.getInt('player_str') ?? 18;
       _vitBase = prefs.getInt('player_vit') ?? 13;
-      _agilityBase = prefs.getInt('player_agi') ?? 15;
+      _agilityBase =
+          prefs.getInt('player_agi') ?? prefs.getInt('player_agility') ?? 15;
       _intBase = prefs.getInt('player_int') ?? 11;
       _availableStatPoints = prefs.getInt('player_stat_points') ?? 5;
       _hp = prefs.getDouble('player_hp') ?? -1.0;
@@ -416,15 +445,19 @@ class PlayerDataManager with ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('player_name', _name);
+      await prefs.setString('player_email', _email);
       await prefs.setString('player_title', _title);
+      await prefs.setBool('is_registered', _isRegistered);
+      await prefs.setBool('is_logged_in', _isLoggedIn);
       await prefs.setBool('stat_package_applied', _isStatPackageApplied);
+      await prefs.setBool('can_change_title', _canChangeTitle);
       await prefs.setInt('player_level', _level);
       await prefs.setDouble('player_hp', _hp);
       await prefs.setDouble('player_mp', _mp);
       await prefs.setDouble('player_xp', _currentXp);
       await prefs.setInt('player_str', _strBase);
       await prefs.setInt('player_vit', _vitBase);
-      await prefs.setInt('player_agility', _agilityBase);
+      await prefs.setInt('player_agi', _agilityBase);
       await prefs.setInt('player_int', _intBase);
       await prefs.setInt('player_stat_points', _availableStatPoints);
       await prefs.setInt('player_mana_crystals', _manaCrystals);
@@ -488,13 +521,76 @@ class PlayerDataManager with ChangeNotifier {
   bool canAfford(int amount) => _manaCrystals >= amount;
 
   void _recalculateStats() {
-    _maxHp = 50 + (_level * 13.05);
-    _maxMp = 100 + (_level * 15.0);
+    _maxHp = 50 + (_level * 13.05) + (vitality * 10.0);
+    _maxMp = 100 + (_level * 15.0) + (intelligence * 10.0);
     _maxXp = (_level * 100) * 1.5;
     if (_hp == -1.0) _hp = _maxHp;
     if (_mp == -1.0) _mp = _maxMp;
     _hp = _hp.clamp(0.0, _maxHp);
     _mp = _mp.clamp(0.0, _maxMp);
+  }
+
+  /// Registers a new Hunter on first launch and applies the chosen class's
+  /// Starting Stat Package once.
+  Future<void> registerHunter({
+    required String name,
+    required String email,
+    required HunterClass hunterClass,
+  }) async {
+    _name = name.trim().toUpperCase();
+    _email = email.trim();
+    _title = hunterClass.id;
+    _level = 1;
+    _currentXp = 0;
+    _rank = _getRankName(_level);
+    _canChangeTitle = false;
+
+    // Ensure initial job remains locked as PLAYER.
+    _hasReachedNecromancer = false;
+    _hasReachedShadowLord = false;
+    _hasReachedShadowMonarch = false;
+    _hasReachedMonarchOfShadows = false;
+    _isJobQuestActive = false;
+    _jobQuestDeadline = null;
+    _jobQuestTriggerLevel = null;
+
+    if (!_isStatPackageApplied) {
+      _strBase = 18 + hunterClass.strBoost;
+      _vitBase = 13 + hunterClass.vitBoost;
+      _agilityBase = 15 + hunterClass.agiBoost;
+      _intBase = 11 + hunterClass.intBoost;
+      _isStatPackageApplied = true;
+    }
+
+    _recalculateStats();
+    _hp = _maxHp;
+    _mp = _maxMp;
+    _isHpExhausted = false;
+    _isRegistered = true;
+    _isLoggedIn = true;
+
+    await _saveData();
+    notifyListeners();
+  }
+
+  /// Marks the user logged in, reloads their saved profile & inventory from
+  /// local storage, and persists is_logged_in = true.
+  Future<void> completeLogin() async {
+    await _loadFromPrefs();
+    _isLoggedIn = true;
+    _recalculateStats();
+    _rank = _getRankName(_level);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('is_logged_in', true);
+    notifyListeners();
+  }
+
+  /// Disconnects the current session without deleting saved progress.
+  Future<void> logout() async {
+    _isLoggedIn = false;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('is_logged_in', false);
+    notifyListeners();
   }
 
   void restoreHp(double amount) {
@@ -573,6 +669,17 @@ class PlayerDataManager with ChangeNotifier {
 
   void setQuestActive(bool active) {
     _isQuestActive = active;
+    notifyListeners();
+  }
+
+  void applyPenalty() {
+    if (_level > 1) {
+      _level--;
+    }
+    _currentXp = 0;
+    _recalculateStats();
+    _rank = _getRankName(_level);
+    _saveData();
     notifyListeners();
   }
 
@@ -765,6 +872,7 @@ class PlayerDataManager with ChangeNotifier {
     _vitAdded = 0;
     _agiAdded = 0;
     _intAdded = 0;
+    _recalculateStats();
     _saveData();
     notifyListeners();
   }

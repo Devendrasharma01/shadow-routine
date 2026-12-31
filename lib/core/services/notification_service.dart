@@ -17,6 +17,8 @@ class NotificationService {
   final FlutterLocalNotificationsPlugin _notificationsPlugin =
       FlutterLocalNotificationsPlugin();
 
+  bool _isInitialized = false;
+
   final StreamController<String?> _notificationStream =
       StreamController<String?>.broadcast();
   Stream<String?> get notificationStream => _notificationStream.stream;
@@ -67,10 +69,12 @@ class NotificationService {
     if (androidPlugin != null) {
       await androidPlugin.requestFullScreenIntentPermission();
     }
+    _isInitialized = true;
   }
 
   Future<NotificationAppLaunchDetails?>
   getNotificationAppLaunchDetails() async {
+    if (!_isInitialized) return null;
     return await _notificationsPlugin.getNotificationAppLaunchDetails();
   }
 
@@ -231,6 +235,31 @@ class NotificationService {
       current = current.add(habit.reminderInterval!);
       alertIndex++;
     }
+  }
+
+  Future<void> fireRestConclusionNotification() async {
+    if (!_isInitialized) return;
+    const AndroidNotificationDetails androidDetails =
+        AndroidNotificationDetails(
+          'rest_timer_channel',
+          'Rest Timer Alerts',
+          channelDescription: 'Alerts when a rest period concludes',
+          importance: Importance.max,
+          priority: Priority.high,
+          playSound: true,
+          audioAttributesUsage: AudioAttributesUsage.alarm,
+        );
+
+    const NotificationDetails notificationDetails = NotificationDetails(
+      android: androidDetails,
+    );
+
+    await _notificationsPlugin.show(
+      id: 999,
+      title: '[ DIRECTIVE REMINDER ]',
+      body: 'REST TIME CONCLUDED. RETURN TO THE DUNGEON IMMEDIATELY!',
+      notificationDetails: notificationDetails,
+    );
   }
 
   tz.TZDateTime _nextInstanceOfDayAndTime(int day, TimeOfDay time) {

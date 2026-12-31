@@ -56,11 +56,13 @@ class HabitModel {
     }
   }
 
+  static const Object _unset = Object();
+
   HabitModel copyWith({
     String? name,
     HabitType? type,
     HabitDifficulty? difficulty,
-    TimeOfDay? reminderTime,
+    Object? reminderTime = _unset,
     List<int>? repeatDays,
     IconData? icon,
     int? streak,
@@ -68,9 +70,9 @@ class HabitModel {
     Map<String, int>? attributeRewards,
     bool? isNotificationEnabled,
     bool? isIntervalHabit,
-    TimeOfDay? startTime,
-    TimeOfDay? endTime,
-    Duration? reminderInterval,
+    Object? startTime = _unset,
+    Object? endTime = _unset,
+    Object? reminderInterval = _unset,
     int? waterIntake,
   }) {
     return HabitModel(
@@ -78,7 +80,9 @@ class HabitModel {
       name: name ?? this.name,
       type: type ?? this.type,
       difficulty: difficulty ?? this.difficulty,
-      reminderTime: reminderTime ?? this.reminderTime,
+      reminderTime: identical(reminderTime, _unset)
+          ? this.reminderTime
+          : reminderTime as TimeOfDay?,
       repeatDays: repeatDays ?? this.repeatDays,
       icon: icon ?? this.icon,
       streak: streak ?? this.streak,
@@ -87,9 +91,15 @@ class HabitModel {
       isNotificationEnabled:
           isNotificationEnabled ?? this.isNotificationEnabled,
       isIntervalHabit: isIntervalHabit ?? this.isIntervalHabit,
-      startTime: startTime ?? this.startTime,
-      endTime: endTime ?? this.endTime,
-      reminderInterval: reminderInterval ?? this.reminderInterval,
+      startTime: identical(startTime, _unset)
+          ? this.startTime
+          : startTime as TimeOfDay?,
+      endTime: identical(endTime, _unset)
+          ? this.endTime
+          : endTime as TimeOfDay?,
+      reminderInterval: identical(reminderInterval, _unset)
+          ? this.reminderInterval
+          : reminderInterval as Duration?,
       waterIntake: waterIntake ?? this.waterIntake,
     );
   }

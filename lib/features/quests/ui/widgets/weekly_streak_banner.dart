@@ -211,7 +211,6 @@ class _WeeklyStreakBannerState extends State<WeeklyStreakBanner>
           onTap: isEligible
               ? () {
                   WeeklyRewardNotificationOverlay.show(context);
-                  userProvider.claimRollingReward();
                 }
               : null,
           child: Container(

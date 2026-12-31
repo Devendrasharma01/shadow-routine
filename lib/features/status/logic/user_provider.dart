@@ -1184,9 +1184,135 @@ class UserProvider with ChangeNotifier {
   Future<void> _initData() async {
     await LogStorageService.purgeExpiredLogs();
     await _loadFromPrefs();
+    await _loadCustomRoutines(); // Load user-edited routines
     await purgeObsoleteSystemLogs();
     _checkWaterHabitCompletion();
     _evaluateRollingStreak();
+  }
+
+  Future<void> _loadCustomRoutines() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    // Load Rank E
+    final rankEJson = prefs.getString('custom_routine_rank_e');
+    if (rankEJson != null) {
+      final Map<String, dynamic> decoded = jsonDecode(rankEJson);
+      decoded.forEach((day, data) {
+        rankEWorkoutRoutine[int.parse(day)] = Map<String, dynamic>.from(data);
+      });
+    }
+
+    // Load Dark Gate
+    final darkJson = prefs.getString('custom_routine_dark_gate');
+    if (darkJson != null) {
+      final Map<String, dynamic> decoded = jsonDecode(darkJson);
+      decoded.forEach((day, data) {
+        darkGateWorkoutRoutine[int.parse(day)] = Map<String, dynamic>.from(
+          data,
+        );
+      });
+    }
+
+    // Load Red Gate
+    final redJson = prefs.getString('custom_routine_red_gate');
+    if (redJson != null) {
+      final Map<String, dynamic> decoded = jsonDecode(redJson);
+      decoded.forEach((day, data) {
+        redGateWorkoutRoutine[int.parse(day)] = Map<String, dynamic>.from(data);
+      });
+    }
+  }
+
+  Future<void> updateCustomExercise(
+    String gateType,
+    int dayIndex,
+    int exerciseIndex,
+    Map<String, dynamic> updatedData,
+  ) async {
+    Map<int, Map<String, dynamic>> routineMap;
+    String storageKey;
+
+    switch (gateType) {
+      case 'BLUE_GATE':
+        routineMap = rankEWorkoutRoutine;
+        storageKey = 'custom_routine_rank_e';
+        break;
+      case 'DARK_GATE':
+        routineMap = darkGateWorkoutRoutine;
+        storageKey = 'custom_routine_dark_gate';
+        break;
+      case 'RED_GATE':
+        routineMap = redGateWorkoutRoutine;
+        storageKey = 'custom_routine_red_gate';
+        break;
+      default:
+        return;
+    }
+
+    final dayData = routineMap[dayIndex];
+    if (dayData != null) {
+      final exercises = dayData['exercises'] as List<dynamic>;
+      // Core exercises follow standard exercises in the list
+      if (exerciseIndex < exercises.length) {
+        exercises[exerciseIndex] = updatedData;
+      } else if (dayData['hasCore'] == true) {
+        final coreExercises = dayData['coreExercises'] as List<dynamic>;
+        final coreIndex = exerciseIndex - exercises.length;
+        if (coreIndex < coreExercises.length) {
+          coreExercises[coreIndex] = updatedData;
+        }
+      }
+
+      // Persist the specific routine
+      final prefs = await SharedPreferences.getInstance();
+      final Map<String, dynamic> serializableMap = routineMap.map(
+        (key, value) => MapEntry(key.toString(), value),
+      );
+      await prefs.setString(storageKey, jsonEncode(serializableMap));
+
+      notifyListeners();
+    }
+  }
+
+  Future<void> appendNewExerciseToRoutine(
+    String gateType,
+    int dayIndex,
+    Map<String, dynamic> newExercise,
+  ) async {
+    Map<int, Map<String, dynamic>> routineMap;
+    String storageKey;
+
+    switch (gateType) {
+      case 'BLUE_GATE':
+        routineMap = rankEWorkoutRoutine;
+        storageKey = 'custom_routine_rank_e';
+        break;
+      case 'DARK_GATE':
+        routineMap = darkGateWorkoutRoutine;
+        storageKey = 'custom_routine_dark_gate';
+        break;
+      case 'RED_GATE':
+        routineMap = redGateWorkoutRoutine;
+        storageKey = 'custom_routine_red_gate';
+        break;
+      default:
+        return;
+    }
+
+    final dayData = routineMap[dayIndex];
+    if (dayData != null) {
+      final exercises = dayData['exercises'] as List<dynamic>;
+      exercises.add(newExercise);
+
+      // Persist the specific routine
+      final prefs = await SharedPreferences.getInstance();
+      final Map<String, dynamic> serializableMap = routineMap.map(
+        (key, value) => MapEntry(key.toString(), value),
+      );
+      await prefs.setString(storageKey, jsonEncode(serializableMap));
+
+      notifyListeners();
+    }
   }
 
   int get continuousStreakDays => _continuousStreakDays;

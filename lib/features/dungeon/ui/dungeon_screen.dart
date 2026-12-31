@@ -7,8 +7,7 @@ import '../../status/logic/user_provider.dart';
 import '../../status/logic/stats_provider.dart';
 import '../../quests/logic/quest_timer_provider.dart';
 import '../../habits/ui/habit_creation_screen.dart';
-import '../../quests/ui/gym_workout_screen.dart';
-import '../../quests/ui/dungeon_gate_dashboard.dart';
+import '../../quests/ui/universal_workout_screen.dart';
 import '../../../data/models/habit_model.dart';
 import '../../../data/models/gym_gate_model.dart';
 import '../../../core/services/gym_split_service.dart';
@@ -46,6 +45,41 @@ class _DungeonScreenState extends State<DungeonScreen>
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => const HabitCreationScreen(),
+    );
+  }
+
+  void _showDungeonWarningDialog(
+    BuildContext context,
+    GymGateModel gate,
+    WorkoutSplit split,
+  ) {
+    HapticFeedback.vibrate();
+    showGeneralDialog(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: Colors.black.withValues(alpha: 0.95),
+      transitionDuration: const Duration(milliseconds: 500),
+      pageBuilder: (context, anim1, anim2) {
+        return _DungeonBarrierOverlay(
+          onAccept: () {
+            Navigator.pop(context);
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => UniversalWorkoutScreen(
+                  dayIndex: DateTime.now().weekday,
+                  routineType: gate.id == 'rank_e'
+                      ? 'BLUE_GATE'
+                      : gate.id == 'rank_c'
+                      ? 'DARK_GATE'
+                      : 'RED_GATE',
+                ),
+              ),
+            );
+          },
+          onReject: () => Navigator.pop(context),
+        );
+      },
     );
   }
 
@@ -142,6 +176,11 @@ class _DungeonScreenState extends State<DungeonScreen>
                               userProvider,
                               playerData,
                               questTimer,
+                              (gate, split) => _showDungeonWarningDialog(
+                                context,
+                                gate,
+                                split,
+                              ),
                             ),
 
                             const SliverToBoxAdapter(
@@ -546,6 +585,7 @@ class _DungeonScreenState extends State<DungeonScreen>
     UserProvider userProvider,
     PlayerDataManager playerData,
     QuestTimerProvider questTimer,
+    Function(GymGateModel, WorkoutSplit) onEnter,
   ) {
     final List<GymGateModel> gates = [
       GymGateModel(
@@ -593,9 +633,184 @@ class _DungeonScreenState extends State<DungeonScreen>
             split: currentSplit,
             isRankLocked: isRankLocked,
             isCompleted: isCompleted,
+            onEnter: () => onEnter(gate, currentSplit),
           ),
         );
       }, childCount: gates.length),
+    );
+  }
+}
+
+class _DungeonBarrierOverlay extends StatefulWidget {
+  final VoidCallback onAccept;
+  final VoidCallback onReject;
+
+  const _DungeonBarrierOverlay({
+    required this.onAccept,
+    required this.onReject,
+  });
+
+  @override
+  State<_DungeonBarrierOverlay> createState() => _DungeonBarrierOverlayState();
+}
+
+class _DungeonBarrierOverlayState extends State<_DungeonBarrierOverlay>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _blinkController;
+
+  @override
+  void initState() {
+    super.initState();
+    _blinkController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 500),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _blinkController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const crimson = Color(0xFFFF0033);
+    const neonCyan = Color(0xFF00D1FF);
+
+    return Material(
+      color: Colors.transparent,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 30),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              // Blinking Header
+              FadeTransition(
+                opacity: _blinkController,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: crimson, width: 2),
+                    boxShadow: [
+                      BoxShadow(
+                        color: crimson.withValues(alpha: 0.3),
+                        blurRadius: 15,
+                      ),
+                    ],
+                  ),
+                  child: const Text(
+                    '[ WARNING: SYSTEM DIMENSION BARRIER ]',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: crimson,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.5,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 50),
+
+              // Decree Block
+              Container(
+                padding: const EdgeInsets.all(25),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.8),
+                  border: Border.all(
+                    color: neonCyan.withValues(alpha: 0.5),
+                    width: 1.5,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: neonCyan.withValues(alpha: 0.1),
+                      blurRadius: 20,
+                    ),
+                  ],
+                ),
+                child: const Text(
+                  "A MAGICAL BARRIER HAS SEALED THE EXITS. YOU CANNOT EXIT OR RETURN TO THE MAIN SCREEN UNTIL ALL REGISTERED DIRECTIVES ARE COMPLETELY CLEARED. DISOBEYING WILL RESULT IN THE ATTRIBUTE PENALTY.",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: neonCyan,
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Courier',
+                    height: 1.6,
+                    letterSpacing: 1.0,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 60),
+
+              // Action Buttons
+              Row(
+                children: [
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: widget.onReject,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        decoration: BoxDecoration(
+                          border: Border.all(color: Colors.white24),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: const Center(
+                          child: Text(
+                            '[ REJECT ]',
+                            style: TextStyle(
+                              color: Colors.white38,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 2,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 20),
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: widget.onAccept,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        decoration: BoxDecoration(
+                          color: Colors.black,
+                          border: Border.all(color: neonCyan, width: 2),
+                          boxShadow: [
+                            BoxShadow(
+                              color: neonCyan.withValues(alpha: 0.3),
+                              blurRadius: 15,
+                            ),
+                          ],
+                        ),
+                        child: const Center(
+                          child: Text(
+                            '[ ENTER GATE & ACCEPT RISK ]',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: neonCyan,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 1,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -609,6 +824,7 @@ class _GymGateCard extends StatefulWidget {
   final WorkoutSplit split;
   final bool isRankLocked;
   final bool isCompleted;
+  final VoidCallback onEnter;
 
   const _GymGateCard({
     required this.gate,
@@ -619,6 +835,7 @@ class _GymGateCard extends StatefulWidget {
     required this.split,
     required this.isRankLocked,
     required this.isCompleted,
+    required this.onEnter,
   });
 
   @override
@@ -703,30 +920,7 @@ class _GymGateCardState extends State<_GymGateCard>
           _showAccessDenied(context);
           return;
         }
-
-        if (gate.id == 'rank_e' || gate.id == 'rank_c' || gate.id == 'rank_b') {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => DungeonGateDashboard(
-                dayIndex: DateTime.now().weekday,
-                routineType: gate.id == 'rank_e'
-                    ? 'BLUE_GATE'
-                    : gate.id == 'rank_c'
-                    ? 'DARK_GATE'
-                    : 'RED_GATE',
-              ),
-            ),
-          );
-        } else {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) =>
-                  GymWorkoutScreen(rank: gate.rank, split: widget.split),
-            ),
-          );
-        }
+        widget.onEnter();
       },
       child: AnimatedBuilder(
         animation: _enterController,

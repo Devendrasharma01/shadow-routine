@@ -151,13 +151,15 @@ class WeeklyRewardNotificationOverlay extends StatelessWidget {
                         listen: false,
                       );
 
-                      // Claim Rewards
-                      final int dynamicXp = (playerData.level * 50).clamp(
-                        0,
-                        1500,
-                      );
-                      playerData.claimQuestRewards(dynamicXp, 50);
-                      userProvider.resetWeeklyProgress();
+                      // Claim Rewards while preserving streak history analytics
+                      if (userProvider.isRewardReadyToClaim) {
+                        final int dynamicXp = (playerData.level * 50).clamp(
+                          0,
+                          1500,
+                        );
+                        playerData.claimQuestRewards(dynamicXp, 50);
+                        userProvider.claimRollingReward();
+                      }
 
                       Navigator.of(context).pop();
                     },

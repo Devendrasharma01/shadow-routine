@@ -4,7 +4,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:provider/provider.dart';
 import '../../../core/services/gym_split_service.dart';
+import '../../status/logic/user_provider.dart';
+import 'exercise_editor_sheet.dart';
 
 class GymWorkoutScreen extends StatefulWidget {
   final String rank;
@@ -119,6 +122,7 @@ class _GymWorkoutScreenState extends State<GymWorkoutScreen> {
       builder: (context) => WeightInputDialog(
         setIndex: setIndex,
         initialWeight: sets[setIndex]['weight'],
+        themeColor: _getThemeColor(),
       ),
     );
 
@@ -135,6 +139,63 @@ class _GymWorkoutScreenState extends State<GymWorkoutScreen> {
         }
       });
       _saveProgress();
+    }
+  }
+
+  void _openExerciseEditor(int index, Map<String, dynamic> ex) async {
+    final result = await showModalBottomSheet<Map<String, dynamic>>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) =>
+          ExerciseEditorSheet(exercise: ex, accentColor: _getThemeColor()),
+    );
+
+    if (result != null && mounted) {
+      String gateType = 'RED_GATE'; // Default for gym screen
+      int dayIndex = DateTime.now().weekday;
+
+      // 1. Update Provider
+      await Provider.of<UserProvider>(
+        context,
+        listen: false,
+      ).updateCustomExercise(gateType, dayIndex, index, result);
+
+      // 2. Sync Local State
+      setState(() {
+        final String oldName = ex['name'];
+        final String newName = result['name'];
+        final int newSetsCount = result['sets'];
+
+        List<Map<String, dynamic>> oldSetsData =
+            _setsLogged.remove(oldName) ?? [];
+        List<Map<String, dynamic>> newSetsData = List.generate(newSetsCount, (
+          i,
+        ) {
+          if (i < oldSetsData.length) {
+            return oldSetsData[i];
+          } else {
+            return {"setNum": i + 1, "weight": 0.0, "isDone": false};
+          }
+        });
+
+        _setsLogged[newName] = newSetsData;
+        _exercises[index] = result;
+      });
+
+      _saveProgress();
+    }
+  }
+
+  Color _getThemeColor() {
+    switch (widget.rank) {
+      case 'S':
+      case 'B':
+        return const Color(0xFFFF4B6B);
+      case 'C':
+        return const Color(0xFFB44BFF);
+      default:
+        return const Color(0xFF00D1FF);
     }
   }
 
@@ -170,28 +231,15 @@ class _GymWorkoutScreenState extends State<GymWorkoutScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Scaffold(
-        backgroundColor: Color(0xFF020507),
-        body: Center(
-          child: CircularProgressIndicator(color: Color(0xFF00D1FF)),
-        ),
+      return Scaffold(
+        backgroundColor: const Color(0xFF020507),
+        body: Center(child: CircularProgressIndicator(color: _getThemeColor())),
       );
     }
 
     final splitLabel = GymSplitService.instance.getSplitLabel(widget.split);
     final restRules = GymSplitService.instance.getRestRules(widget.split);
-
-    Color themeColor;
-    switch (widget.rank) {
-      case 'S':
-        themeColor = const Color(0xFFFF4B6B);
-        break;
-      case 'C':
-        themeColor = const Color(0xFFFFD700);
-        break;
-      default:
-        themeColor = const Color(0xFF00D1FF);
-    }
+    final themeColor = _getThemeColor();
 
     return Scaffold(
       backgroundColor: const Color(0xFF020507),
@@ -379,168 +427,194 @@ class _GymWorkoutScreenState extends State<GymWorkoutScreen> {
         ? themeColor
         : Colors.white10;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 15),
-      decoration: BoxDecoration(
-        color: const Color(0xFF0D1216).withValues(alpha: 0.8),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isCompleted
-              ? const Color(0xFF00FF94).withValues(alpha: 0.5)
-              : isActive
-              ? themeColor.withValues(alpha: 0.4)
-              : Colors.white.withValues(alpha: 0.05),
-          width: 1.5,
+    return GestureDetector(
+      onTap: () => _openExerciseEditor(index, ex),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 15),
+        decoration: BoxDecoration(
+          color: const Color(0xFF0D1216).withValues(alpha: 0.8),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isCompleted
+                ? const Color(0xFF00FF94).withValues(alpha: 0.5)
+                : isActive
+                ? themeColor.withValues(alpha: 0.4)
+                : Colors.white.withValues(alpha: 0.05),
+            width: 1.5,
+          ),
+          boxShadow: [
+            if (isActive || isCompleted)
+              BoxShadow(
+                color: cardAccent.withValues(alpha: 0.1),
+                blurRadius: 15,
+                spreadRadius: 2,
+              ),
+          ],
         ),
-        boxShadow: [
-          if (isActive || isCompleted)
-            BoxShadow(
-              color: cardAccent.withValues(alpha: 0.1),
-              blurRadius: 15,
-              spreadRadius: 2,
-            ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              ex['name'].toString().toUpperCase(),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              ex['target'].toString().toUpperCase(),
+                              style: TextStyle(
+                                color: cardAccent.withValues(alpha: 0.6),
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          Text(
-                            ex['name'],
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 0.5,
-                            ),
+                          _buildInfoTag(
+                            '${ex['sets']} Sets × ${ex['reps']} Reps',
+                            themeColor.withValues(alpha: 0.2),
+                            Colors.white70,
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            ex['target'],
-                            style: TextStyle(
-                              color: cardAccent.withValues(alpha: 0.6),
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                            ),
+                          const SizedBox(height: 6),
+                          _buildInfoTag(
+                            'RPE ${ex['rpe']}',
+                            Colors.black,
+                            const Color(0xFFFF8A00),
+                            hasBorder: true,
                           ),
                         ],
                       ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  const Text(
+                    'Set Progress',
+                    style: TextStyle(
+                      color: Colors.white38,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
                     ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
+                  ),
+                  const SizedBox(height: 12),
+                  GestureDetector(
+                    onTap: () {}, // Block propagation
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        _buildInfoTag(
-                          '${ex['sets']} Sets × ${ex['reps']} Reps',
-                          themeColor.withValues(alpha: 0.2),
-                          Colors.white70,
+                        Expanded(
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: List.generate(sets.length, (i) {
+                                final bool isDone = sets[i]['isDone'];
+                                final double weight = sets[i]['weight'];
+                                final bool isNext =
+                                    isActive &&
+                                    (countdown == 0) &&
+                                    (i == 0 || sets[i - 1]['isDone']) &&
+                                    !isDone;
+
+                                final bool isEditable = isDone || isNext;
+
+                                String displayWeight = (weight % 1 == 0)
+                                    ? weight.toInt().toString()
+                                    : weight.toString();
+
+                                return GestureDetector(
+                                  onTap: isEditable
+                                      ? () => _showWeightInput(index, i)
+                                      : null,
+                                  child: Container(
+                                    margin: const EdgeInsets.only(right: 8),
+                                    width: 32,
+                                    height: 32,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: isDone
+                                          ? themeColor
+                                          : Colors.transparent,
+                                      border: Border.all(
+                                        color: isDone
+                                            ? Colors.transparent
+                                            : isNext
+                                            ? themeColor
+                                            : Colors.white24,
+                                        width: 1.5,
+                                      ),
+                                      boxShadow: isDone
+                                          ? [
+                                              BoxShadow(
+                                                color: themeColor.withValues(
+                                                  alpha: 0.3,
+                                                ),
+                                                blurRadius: 8,
+                                              ),
+                                            ]
+                                          : null,
+                                    ),
+                                    child: Center(
+                                      child: isDone
+                                          ? FittedBox(
+                                              child: Padding(
+                                                padding: const EdgeInsets.all(
+                                                  4.0,
+                                                ),
+                                                child: Text(
+                                                  displayWeight,
+                                                  style: const TextStyle(
+                                                    color: Colors.black,
+                                                    fontSize: 10,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                                ),
+                                              ),
+                                            )
+                                          : null,
+                                    ),
+                                  ),
+                                );
+                              }),
+                            ),
+                          ),
                         ),
-                        const SizedBox(height: 6),
-                        _buildInfoTag(
-                          'RPE ${ex['rpe']}',
-                          Colors.black,
-                          const Color(0xFFFF8A00),
-                          hasBorder: true,
+                        const SizedBox(width: 12),
+                        Flexible(
+                          child: GestureDetector(
+                            onTap: () {}, // Block propagation
+                            child: _buildActionButton(
+                              index,
+                              isCompleted,
+                              isActive,
+                              countdown,
+                            ),
+                          ),
                         ),
                       ],
                     ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                const Text(
-                  'Set Progress',
-                  style: TextStyle(
-                    color: Colors.white38,
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
                   ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: List.generate(sets.length, (i) {
-                        final bool isDone = sets[i]['isDone'];
-                        final double weight = sets[i]['weight'];
-                        final bool isNext =
-                            isActive &&
-                            (countdown == 0) &&
-                            (i == 0 || sets[i - 1]['isDone']) &&
-                            !isDone;
-
-                        final bool isEditable = isDone || isNext;
-
-                        String displayWeight = (weight % 1 == 0)
-                            ? weight.toInt().toString()
-                            : weight.toString();
-
-                        return GestureDetector(
-                          onTap: isEditable
-                              ? () => _showWeightInput(index, i)
-                              : null,
-                          child: Container(
-                            margin: const EdgeInsets.only(right: 8),
-                            width: 32,
-                            height: 32,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: isDone ? themeColor : Colors.transparent,
-                              border: Border.all(
-                                color: isDone
-                                    ? Colors.transparent
-                                    : isNext
-                                    ? themeColor
-                                    : Colors.white24,
-                                width: 1.5,
-                              ),
-                              boxShadow: isDone
-                                  ? [
-                                      BoxShadow(
-                                        color: themeColor.withValues(
-                                          alpha: 0.3,
-                                        ),
-                                        blurRadius: 8,
-                                      ),
-                                    ]
-                                  : null,
-                            ),
-                            child: Center(
-                              child: isDone
-                                  ? FittedBox(
-                                      child: Padding(
-                                        padding: const EdgeInsets.all(4.0),
-                                        child: Text(
-                                          displayWeight,
-                                          style: const TextStyle(
-                                            color: Colors.black,
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ),
-                                    )
-                                  : null,
-                            ),
-                          ),
-                        );
-                      }),
-                    ),
-                    _buildActionButton(index, isCompleted, isActive, countdown),
-                  ],
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -562,13 +636,16 @@ class _GymWorkoutScreenState extends State<GymWorkoutScreen> {
           borderRadius: BorderRadius.circular(4),
           border: Border.all(color: Colors.white24),
         ),
-        child: const Text(
-          '[ ⚔️ INSTANCE CLEARED ]',
-          style: TextStyle(
-            color: Color(0xFF00FF94),
-            fontSize: 10,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 0.5,
+        child: const FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            '[ ⚔️ INSTANCE CLEARED ]',
+            style: TextStyle(
+              color: Color(0xFF00FF94),
+              fontSize: 10,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0.5,
+            ),
           ),
         ),
       );
@@ -584,12 +661,15 @@ class _GymWorkoutScreenState extends State<GymWorkoutScreen> {
             borderRadius: BorderRadius.circular(4),
             border: Border.all(color: const Color(0xFF00D1FF)),
           ),
-          child: const Text(
-            '[ START QUEST ]',
-            style: TextStyle(
-              color: Color(0xFF00D1FF),
-              fontSize: 10,
-              fontWeight: FontWeight.w900,
+          child: const FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              '[ START QUEST ]',
+              style: TextStyle(
+                color: Color(0xFF00D1FF),
+                fontSize: 10,
+                fontWeight: FontWeight.w900,
+              ),
             ),
           ),
         ),
@@ -606,12 +686,15 @@ class _GymWorkoutScreenState extends State<GymWorkoutScreen> {
             borderRadius: BorderRadius.circular(4),
             border: Border.all(color: const Color(0xFF00D1FF)),
           ),
-          child: const Text(
-            '[ START NEXT SET ]',
-            style: TextStyle(
-              color: Color(0xFF00D1FF),
-              fontSize: 10,
-              fontWeight: FontWeight.w900,
+          child: const FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              '[ START NEXT SET ]',
+              style: TextStyle(
+                color: Color(0xFF00D1FF),
+                fontSize: 10,
+                fontWeight: FontWeight.w900,
+              ),
             ),
           ),
         ),
@@ -619,22 +702,28 @@ class _GymWorkoutScreenState extends State<GymWorkoutScreen> {
     }
 
     if (countdown > 0) {
-      return Text(
-        '[ PERFORMING SET... ${countdown}S ]',
-        style: const TextStyle(
-          color: Colors.white24,
-          fontSize: 10,
-          fontWeight: FontWeight.w900,
+      return FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          '[ PERFORMING SET... ${countdown}S ]',
+          style: const TextStyle(
+            color: Colors.white24,
+            fontSize: 10,
+            fontWeight: FontWeight.w900,
+          ),
         ),
       );
     }
 
-    return const Text(
-      '[ SELECT SET TO LOG ]',
-      style: TextStyle(
-        color: Color(0xFF00FF94),
-        fontSize: 10,
-        fontWeight: FontWeight.w900,
+    return const FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        '[ SELECT SET TO LOG ]',
+        style: TextStyle(
+          color: Color(0xFF00FF94),
+          fontSize: 10,
+          fontWeight: FontWeight.w900,
+        ),
       ),
     );
   }
@@ -669,10 +758,12 @@ class _GymWorkoutScreenState extends State<GymWorkoutScreen> {
 class WeightInputDialog extends StatefulWidget {
   final int setIndex;
   final double initialWeight;
+  final Color themeColor;
   const WeightInputDialog({
     super.key,
     required this.setIndex,
     this.initialWeight = 0.0,
+    required this.themeColor,
   });
 
   @override
@@ -705,10 +796,10 @@ class _WeightInputDialogState extends State<WeightInputDialog> {
         decoration: BoxDecoration(
           color: const Color(0xFF0A0E12),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFF00D1FF), width: 1.5),
+          border: Border.all(color: widget.themeColor, width: 1.5),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF00D1FF).withValues(alpha: 0.2),
+              color: widget.themeColor.withValues(alpha: 0.2),
               blurRadius: 20,
             ),
           ],
@@ -718,8 +809,8 @@ class _WeightInputDialogState extends State<WeightInputDialog> {
           children: [
             Text(
               '[ UPDATE STATS: SET ${widget.setIndex + 1} ]',
-              style: const TextStyle(
-                color: Color(0xFF00D1FF),
+              style: TextStyle(
+                color: widget.themeColor,
                 fontSize: 12,
                 fontWeight: FontWeight.w900,
                 letterSpacing: 1,
@@ -760,15 +851,15 @@ class _WeightInputDialogState extends State<WeightInputDialog> {
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF00D1FF).withValues(alpha: 0.1),
+                  color: widget.themeColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFF00D1FF)),
+                  border: Border.all(color: widget.themeColor),
                 ),
-                child: const Center(
+                child: Center(
                   child: Text(
                     '[ COMMIT ATTRIBUTES ]',
                     style: TextStyle(
-                      color: Color(0xFF00D1FF),
+                      color: widget.themeColor,
                       fontWeight: FontWeight.w900,
                       fontSize: 12,
                     ),

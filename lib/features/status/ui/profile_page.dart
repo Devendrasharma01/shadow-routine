@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/providers/player_data_manager.dart';
+import '../../registration/data/hunter_class_model.dart';
 import 'avatar_selector.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -33,15 +34,91 @@ class _ProfilePageState extends State<ProfilePage> {
     super.dispose();
   }
 
+  void _showTitleLockedModal(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.85),
+      builder: (context) => Dialog(
+        backgroundColor: Colors.transparent,
+        child: Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: const Color(0xFF0A0E14),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFF00E5FF), width: 1.5),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF00E5FF).withValues(alpha: 0.25),
+                blurRadius: 24,
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.lock_outline,
+                color: Color(0xFF00E5FF),
+                size: 36,
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                '[ SYSTEM: TITLE CHANGE LOCKED ]',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Color(0xFF00E5FF),
+                  fontFamily: 'Courier',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1.4,
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Fulfill the required conditions to unlock Class Evolution.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white70,
+                  fontSize: 13,
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: 22),
+              GestureDetector(
+                onTap: () => Navigator.of(context).pop(),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF00E5FF).withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: const Color(0xFF00E5FF),
+                      width: 1.5,
+                    ),
+                  ),
+                  child: const Center(
+                    child: Text(
+                      'CONFIRM',
+                      style: TextStyle(
+                        color: Color(0xFF00E5FF),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 2,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   void _showTitlePicker(BuildContext context, Color color) {
-    final List<String> classes = [
-      'TANK',
-      'ASSASSIN',
-      'FIGHTER',
-      'MAGE',
-      'RANGER',
-      'HEALER',
-    ];
+    final List<String> classes = HunterClass.all.map((c) => c.id).toList();
 
     showModalBottomSheet(
       context: context,
@@ -134,7 +211,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         const SizedBox(height: 20),
                         _buildLockedJobField(playerData.job, jobColor),
                         const SizedBox(height: 20),
-                        _buildTitleDropdown(jobColor),
+                        _buildTitleDropdown(playerData, jobColor),
                       ],
                     ),
                   ),
@@ -290,14 +367,25 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _buildTitleDropdown(Color color) {
+  Widget _buildTitleDropdown(PlayerDataManager playerData, Color color) {
+    final bool canChangeTitle =
+        playerData.canChangeTitle && playerData.checkTitleChangeEligibility();
+
     return GestureDetector(
-      onTap: () => _showTitlePicker(context, color),
+      onTap: () {
+        if (!canChangeTitle) {
+          _showTitleLockedModal(context);
+          return;
+        }
+        _showTitlePicker(context, color);
+      },
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         decoration: BoxDecoration(
-          color: const Color(0xFF0A0E0E).withValues(alpha: 0.8),
+          color: canChangeTitle
+              ? const Color(0xFF0A0E0E).withValues(alpha: 0.8)
+              : Colors.black.withValues(alpha: 0.5),
           border: Border.all(color: color.withValues(alpha: 0.2), width: 1.5),
           borderRadius: BorderRadius.circular(8),
         ),
@@ -327,7 +415,11 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                   ),
                 ),
-                Icon(Icons.arrow_drop_down, color: color, size: 24),
+                Icon(
+                  canChangeTitle ? Icons.arrow_drop_down : Icons.lock,
+                  color: canChangeTitle ? color : color.withValues(alpha: 0.5),
+                  size: canChangeTitle ? 24 : 18,
+                ),
               ],
             ),
             const SizedBox(height: 8),
@@ -421,9 +513,13 @@ class _ProfilePageState extends State<ProfilePage> {
               color: color,
               textColor: Colors.white,
               onTap: () {
-                context.read<PlayerDataManager>().updateProfile(
+                final playerData = context.read<PlayerDataManager>();
+                final bool canChangeTitle =
+                    playerData.canChangeTitle &&
+                    playerData.checkTitleChangeEligibility();
+                playerData.updateProfile(
                   name: _nameController.text,
-                  title: _selectedTitle,
+                  title: canChangeTitle ? _selectedTitle : null,
                 );
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
